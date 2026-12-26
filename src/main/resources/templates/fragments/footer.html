@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- ================= UYGULAMA FOOTER ================= -->
+<footer th:fragment="footer" class="mt-auto bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-400">
+  <div class="max-w-7xl mx-auto px-4">
+    VetPassport • Evcil Hayvan Sağlık Pasaportu & Veteriner Takip Sistemi
+  </div>
+  <div th:replace="~{fragments/footer :: toast}"></div>
+</footer>
+
+<!-- ================= ANA SAYFA FOOTER ================= -->
+<footer th:fragment="publicFooter" class="mt-auto bg-slate-900 text-slate-400 text-xs py-10 border-t border-slate-800">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6">
+
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded-xl bg-teal-600 flex items-center justify-center text-white text-base">
+        <i class="fa-solid fa-paw"></i>
+      </div>
+      <div>
+        <span class="text-sm font-bold text-white">VetPassport Sistemi</span>
+        <p class="text-[11px] text-slate-500">Evcil Hayvan Sağlık Pasaportu & Veteriner Takip Sistemi</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-center gap-6 text-slate-400">
+      <a th:href="@{/}" class="hover:text-white transition-colors">Ana Sayfa</a>
+      <a th:href="@{/login}" class="hover:text-white transition-colors">Giriş / Kayıt</a>
+      <a th:href="@{/dashboard}" class="hover:text-white transition-colors">Kullanıcı Paneli</a>
+      <a href="/#chip-search" class="hover:text-amber-400 transition-colors">Acil Çip Sorgu</a>
+      <a href="/#nobetci-klinikler" class="hover:text-red-400 transition-colors">Nöbetçi Rehberi</a>
+    </div>
+
+    <div class="text-slate-500 text-center md:text-right">
+      <span>© 2026 VetPassport.</span>
+    </div>
+  </div>
+  <div th:replace="~{fragments/footer :: toast}"></div>
+</footer>
+
+<!-- ================= SUNUCU BİLDİRİMİ (flash → toast) =================
+     Controller'dan gelen "toast" mesajı app.js tarafından ekranda gösterilir. -->
+<div th:fragment="toast" th:if="${toast != null}" hidden data-toast
+     th:attr="data-type=${toastType != null ? toastType : 'info'}" th:text="${toast}"></div>
+
+</body>
+</html>

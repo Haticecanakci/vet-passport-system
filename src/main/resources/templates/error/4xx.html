@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Hata | VetPassport')}"></head>
+<body class="bg-slate-50 text-slate-800 flex flex-col min-h-screen font-sans antialiased">
+  <main class="flex-1 flex items-center justify-center px-4 py-16">
+    <div class="bg-white rounded-3xl border border-slate-200 p-10 shadow-sm text-center max-w-md space-y-4">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-tr from-teal-600 to-emerald-500 text-white text-3xl flex items-center justify-center shadow-md">
+        <i class="fa-solid fa-paw"></i>
+      </div>
+      <div class="text-4xl font-extrabold text-slate-900" th:text="${status}">404</div>
+      <p class="text-sm font-semibold text-slate-700" th:text="${status == 403} ? 'Bu sayfaya erişim yetkiniz yok.' : 'Aradığınız sayfa veya kayıt bulunamadı.'">Sayfa bulunamadı.</p>
+      <div class="flex justify-center gap-2 pt-2">
+        <a href="/" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">Ana Sayfa</a>
+        <a href="/dashboard" class="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs">Panele Dön</a>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

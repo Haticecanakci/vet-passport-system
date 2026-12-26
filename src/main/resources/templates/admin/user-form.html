@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Kullanıcı Formu | VetPassport')}"></head>
+<body class="bg-slate-50 text-slate-800 flex flex-col min-h-screen font-sans antialiased">
+
+  <header th:replace="~{fragments/navbar :: navbar('users')}"></header>
+
+  <main class="flex-1 max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full space-y-6">
+
+    <a th:href="@{/admin/users}" class="text-xs font-semibold text-slate-500 hover:text-teal-700 inline-flex items-center gap-1.5">
+      <i class="fa-solid fa-arrow-left"></i> Kullanıcı listesine dön
+    </a>
+
+    <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+      <div class="flex items-center gap-3 pb-4 border-b border-slate-100">
+        <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-lg">
+          <i class="fa-solid fa-user-pen"></i>
+        </div>
+        <div>
+          <h1 class="text-base font-bold text-slate-900" th:text="${userForm.new} ? 'Yeni Kullanıcı Ekle' : 'Kullanıcıyı Düzenle'">Kullanıcı</h1>
+          <p class="text-xs text-slate-500">Rol ataması, klinik bağlantısı ve hesap bilgileri</p>
+        </div>
+      </div>
+
+      <form th:action="@{/admin/users}" th:object="${userForm}" method="post" class="space-y-5" novalidate>
+        <input type="hidden" th:field="*{id}">
+
+        <div th:if="${#fields.hasGlobalErrors()}" class="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700">
+          <p th:each="err : ${#fields.globalErrors()}" th:text="${err}">Hata</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Ad Soyad *</label>
+            <input type="text" th:field="*{fullName}" placeholder="Örn: Dr. Ayşe Kaya"
+                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-none"
+                   th:classappend="${#fields.hasErrors('fullName')} ? 'border-red-400'"/>
+            <p th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}" class="text-[11px] text-red-600 mt-1"></p>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Kullanıcı Adı *</label>
+            <input type="text" th:field="*{username}" placeholder="Örn: ayse"
+                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-none"
+                   th:classappend="${#fields.hasErrors('username')} ? 'border-red-400'"/>
+            <p th:if="${#fields.hasErrors('username')}" th:errors="*{username}" class="text-[11px] text-red-600 mt-1"></p>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">E-posta</label>
+            <input type="email" th:field="*{email}" placeholder="ornek@mail.com"
+                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-none"
+                   th:classappend="${#fields.hasErrors('email')} ? 'border-red-400'"/>
+            <p th:if="${#fields.hasErrors('email')}" th:errors="*{email}" class="text-[11px] text-red-600 mt-1"></p>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Telefon</label>
+            <input type="text" th:field="*{phone}" placeholder="0532 000 0000"
+                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-none"
+                   th:classappend="${#fields.hasErrors('phone')} ? 'border-red-400'"/>
+            <p th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}" class="text-[11px] text-red-600 mt-1"></p>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Rol *</label>
+            <select th:field="*{role}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs outline-none bg-white">
+              <option th:each="r : ${roles}" th:value="${r}" th:text="${r.label}">Hayvan Sahibi</option>
+            </select>
+            <p class="text-[10px] text-slate-400 mt-1">Başka bir kullanıcıya "Yönetici" rolü verebilirsiniz.</p>
+            <p th:if="${#fields.hasErrors('role')}" th:errors="*{role}" class="text-[11px] text-red-600 mt-1"></p>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Klinik (Veteriner hekimler için)</label>
+            <select th:field="*{clinicId}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs outline-none bg-white">
+              <option value="">— Klinik yok —</option>
+              <option th:each="c : ${clinics}" th:value="${c.id}" th:text="${c.name}">Pati Veteriner</option>
+            </select>
+            <p th:if="${#fields.hasErrors('clinicId')}" th:errors="*{clinicId}" class="text-[11px] text-red-600 mt-1"></p>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1" th:text="${userForm.new} ? 'Şifre *' : 'Yeni Şifre'">Şifre</label>
+            <input type="password" th:field="*{password}" autocomplete="new-password" placeholder="En az 6 karakter"
+                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-none"
+                   th:classappend="${#fields.hasErrors('password')} ? 'border-red-400'"/>
+            <p th:unless="${userForm.new}" class="text-[10px] text-slate-400 mt-1">Değiştirmek istemiyorsanız boş bırakın.</p>
+            <p th:if="${#fields.hasErrors('password')}" th:errors="*{password}" class="text-[11px] text-red-600 mt-1"></p>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-2">
+          <a th:href="@{/admin/users}" class="px-5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">Vazgeç</a>
+          <button type="submit" class="px-8 py-3 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-bold text-xs shadow-lg shadow-teal-600/20 flex items-center gap-2">
+            <i class="fa-solid fa-floppy-disk"></i> Kaydet
+          </button>
+        </div>
+      </form>
+    </div>
+
+  </main>
+
+  <footer th:replace="~{fragments/footer :: footer}"></footer>
+  <script th:src="@{/js/app.js}" src="/js/app.js"></script>
+</body>
+</html>

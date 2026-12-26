@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Veteriner Paneli | VetPassport')}"></head>
+<body class="bg-slate-50 text-slate-800 flex flex-col min-h-screen font-sans antialiased">
+
+  <header th:replace="~{fragments/navbar :: navbar('dashboard')}"></header>
+
+  <main class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+
+    <!-- =================================================================== -->
+    <!-- VETERİNER HEKİM GÖRÜNÜMÜ (VET DASHBOARD)                            -->
+    <!-- =================================================================== -->
+    <div id="vetDashboardView" class="space-y-8">
+
+      <!-- Vet Welcome Banner -->
+      <div class="relative overflow-hidden bg-gradient-to-r from-blue-900 via-slate-800 to-teal-900 rounded-3xl p-6 sm:p-8 text-white shadow-lg">
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div class="space-y-2">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/20 text-blue-200 text-xs font-semibold border border-blue-400/20">
+              <span>🩺 Veteriner Hekim Paneli</span>
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              <span th:text="${clinic != null} ? |${currentUser.fullName} (${clinic.name})| : ${currentUser.fullName}">Dr. Selin Demir (Pati Veteriner Kliniği)</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Klinik Hasta & Randevu Yönetimi</h1>
+            <p class="text-xs sm:text-sm text-slate-200 max-w-xl">
+              Bekleyen hasta kuyruğunu inceleyin, muayene ve aşı işlemlerini tek tıkla tamamlayıp dijital reçete yazın.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <a th:href="@{/vet/exam}" class="px-5 py-3 rounded-xl bg-teal-500 hover:bg-teal-600 text-white font-bold text-xs shadow-md transition-all flex items-center gap-2 transform active:scale-95">
+              <i class="fa-solid fa-stethoscope"></i>
+              <span>Doğrudan Muayene Ekranı</span>
+            </a>
+            <!-- Nöbetçi durumu toggle (hekimin bağlı olduğu klinik) -->
+            <form th:if="${clinic != null}" th:action="@{/vet/clinic/duty}" method="post" class="m-0">
+              <button
+                type="submit"
+                id="btnVetDutyToggle"
+                th:attr="aria-pressed=${clinic.onDuty}"
+                th:title="${clinic.onDuty} ? 'Nöbeti kapatmak için tıklayın' : 'Nöbeti açmak için tıklayın'"
+                class="px-5 py-3 rounded-xl font-bold text-xs border transition-all flex items-center gap-2 transform active:scale-95"
+                th:classappend="${clinic.onDuty} ? 'bg-emerald-500 hover:bg-emerald-600 text-white border-emerald-400 shadow-md shadow-emerald-500/30' : 'bg-slate-500/40 hover:bg-slate-500/60 text-slate-200 border-white/20'"
+              >
+                <i th:class="${clinic.onDuty} ? 'fa-solid fa-truck-medical text-white' : 'fa-solid fa-moon text-slate-300'"></i>
+                <span th:text="'Nöbetçi Durumu: ' + (${clinic.onDuty} ? 'Aktif' : 'Pasif')">Nöbetçi Durumu: Aktif</span>
+              </button>
+            </form>
+            <!-- Hesabımı Sil (VET) -->
+            <form th:action="@{/account/delete}" method="post" class="m-0"
+                  data-confirm="Veteriner hekim kaydınızı ve klinik kadro bilginizi silmek istediğinize emin misiniz? Bekleyen randevularınız da silinecektir.">
+              <button
+                type="submit"
+                class="px-3.5 py-2 rounded-xl border-2 border-red-400/80 text-red-100 hover:bg-red-600 hover:border-red-600 hover:text-white font-bold text-[11px] transition-all flex items-center gap-1.5"
+              >
+                <i class="fa-solid fa-user-xmark"></i>
+                <span>Hesabımı Sil</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vet Daily Statistics -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-4">
+          <div class="w-12 h-12 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center text-xl shrink-0">
+            <i class="fa-solid fa-hospital-user"></i>
+          </div>
+          <div>
+            <div id="statVetQueueCount" class="text-2xl font-black text-slate-800" th:text="${#lists.size(queue)}">2</div>
+            <div class="text-xs font-medium text-slate-500">Bekleyen Hasta</div>
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-4">
+          <div class="w-12 h-12 rounded-2xl bg-teal-100 text-teal-700 flex items-center justify-center text-xl shrink-0">
+            <i class="fa-solid fa-clipboard-check"></i>
+          </div>
+          <div>
+            <div id="statVetExamCount" class="text-2xl font-black text-teal-700" th:text="${examCount}">3</div>
+            <div class="text-xs font-medium text-slate-500">Tamamlanan Muayene</div>
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-4">
+          <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-xl shrink-0">
+            <i class="fa-solid fa-prescription-bottle-medical"></i>
+          </div>
+          <div>
+            <div id="statVetPrescriptionCount" class="text-2xl font-black text-emerald-700" th:text="${prescriptionCount}">2</div>
+            <div class="text-xs font-medium text-slate-500">Yazılan Reçete</div>
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-4">
+          <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-xl shrink-0">
+            <i class="fa-solid fa-shield-virus"></i>
+          </div>
+          <div>
+            <div id="statVetVaccineCount" class="text-2xl font-black text-amber-700" th:text="${pendingVaccineCount}">6</div>
+            <div class="text-xs font-medium text-slate-500">Bekleyen Aşı Takibi</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Patient Search by Chip / Passport -->
+      <div class="bg-white rounded-2xl border border-blue-100 p-6 shadow-sm space-y-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-lg">
+            <i class="fa-solid fa-barcode"></i>
+          </div>
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Hızlı Hasta & Çip Arama Kutusu</h2>
+            <p class="text-xs text-slate-500">Kliniğe gelen hayvanın çip veya pasaport no ile anında kartını açın</p>
+          </div>
+        </div>
+
+        <form th:action="@{/dashboard}" method="get" class="flex flex-col sm:flex-row gap-3">
+          <div class="relative flex-1">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3.5 text-slate-400 text-sm"></i>
+            <input
+              type="text"
+              id="vetSearchInput"
+              name="q"
+              required
+              th:value="${q}"
+              placeholder="Mikroçip (MC...), Pasaport No (VPP...) veya ad yazınız..."
+              class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none"
+            />
+          </div>
+          <button
+            type="submit"
+            class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center justify-center gap-2 transition-colors"
+          >
+            <i class="fa-solid fa-search"></i>
+            <span>Hastayı Bul</span>
+          </button>
+        </form>
+
+        <!-- Search Result Box -->
+        <div id="vetSearchResultCard" th:if="${searchResults != null}" class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+          <div th:if="${#lists.isEmpty(searchResults)}" class="text-center py-2 text-red-600 font-semibold text-xs">
+            <i class="fa-solid fa-circle-xmark mr-1"></i> "<span th:text="${q}"></span>" ile eşleşen hasta bulunamadı.
+          </div>
+          <div th:each="found : ${searchResults}" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="text-3xl" th:text="${found.photoEmoji ?: '🐾'}">🐱</span>
+              <div>
+                <h4 class="font-bold text-slate-800 text-sm" th:text="|${found.name} (${found.species} - ${found.breed})|">Pamuq (Kedi - Van Kedisi)</h4>
+                <p class="text-[11px] text-slate-500 font-mono" th:text="'Pasaport: ' + ${found.passportNo} + ' | Çip: ' + ${found.microchipNo}">Pasaport | Çip</p>
+                <p class="text-[11px] text-slate-600" th:text="|Sahip: ${found.owner.fullName} (${found.owner.phone ?: '-'})|">Sahip</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <a th:href="@{/vet/exam(petId=${found.id})}" class="px-3.5 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs">
+                Muayene Başlat
+              </a>
+              <a th:href="@{/pets/{id}(id=${found.id})}" class="px-3.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs">
+                Pasaporta Git
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Today's Queue & Waiting Patients -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <i class="fa-solid fa-stethoscope text-blue-600"></i>
+              <span>Randevularım & Bekleyen Hasta Kuyruğu</span>
+            </h2>
+            <p class="text-xs text-slate-500">Muayeneye almak istediğiniz hastanın yanındaki butona basınız</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200" th:text="${currentUser.fullName}">
+            Dr. Selin Demir
+          </span>
+        </div>
+
+        <div id="vetQueueContainer" class="space-y-3">
+          <div th:if="${#lists.isEmpty(queue)}" class="py-6 text-center text-xs text-slate-400">Şu anda bekleyen hasta bulunmamaktadır.</div>
+          <div th:each="apt : ${queue}" class="p-4 rounded-xl border border-blue-100 bg-blue-50/30 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:shadow-sm transition-all">
+            <div class="flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-xl bg-blue-100 text-blue-700 text-2xl flex items-center justify-center font-bold" th:text="${apt.pet.photoEmoji ?: '🐾'}">🐱</div>
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h4 class="text-sm font-bold text-slate-900" th:text="${apt.pet.name}">Pamuq</h4>
+                  <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-bold"
+                        th:text="|${#temporals.format(apt.date, 'dd MMM')} ${#temporals.format(apt.time, 'HH:mm')}|">10:00</span>
+                  <span class="text-[10px] text-slate-500" th:text="|(${apt.pet.species} - ${apt.pet.breed})|">(Kedi - Van Kedisi)</span>
+                </div>
+                <div class="text-xs text-slate-600 mt-1">
+                  <span class="font-semibold text-slate-700">Şikayet/Neden:</span> <span th:text="${apt.reason}">Muayene</span>
+                </div>
+                <div class="text-[11px] text-slate-500 mt-0.5">
+                  <span th:text="'Sahip: ' + ${apt.pet.owner.fullName}">Sahip</span> • <span th:text="'Tel: ' + ${apt.pet.owner.phone ?: '-'}">Tel</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+              <a th:href="@{/vet/exam(appointmentId=${apt.id})}"
+                 class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm transition-colors flex items-center gap-1.5">
+                <i class="fa-solid fa-stethoscope"></i> Muayeneye Al
+              </a>
+              <a th:href="@{/pets/{id}(id=${apt.pet.id})}"
+                 class="px-3 py-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs transition-colors"
+                 title="Pasaport Detayını Gör">
+                <i class="fa-solid fa-id-card"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Examinations History -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <i class="fa-solid fa-notes-medical text-teal-600"></i>
+            <span>Son Yapılan Muayene Kayıtları</span>
+          </h2>
+          <a th:href="@{/vet/exam}" class="text-xs font-bold text-teal-700 hover:underline">Yeni Muayene Gir →</a>
+        </div>
+        <div id="vetRecentExamsContainer" class="space-y-3">
+          <div th:if="${#lists.isEmpty(recentExams)}" class="py-4 text-center text-xs text-slate-400">Henüz muayene kaydı yok.</div>
+          <div th:each="ex : ${recentExams}" class="p-3.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between text-xs">
+            <div>
+              <span class="font-bold text-slate-800" th:text="${ex.pet.name} + ':'">Pamuq:</span>
+              <span class="text-slate-600 ml-1" th:text="'Tanı: ' + ${ex.diagnosis}">Tanı</span>
+              <span class="text-slate-400 text-[10px] block mt-0.5" th:text="|${#temporals.format(ex.date, 'dd MMMM yyyy')} • Hekim: ${ex.vetName}|">Tarih • Hekim</span>
+            </div>
+            <a th:href="@{/pets/{id}(id=${ex.pet.id},tab='exams')}" class="text-teal-700 font-bold hover:underline shrink-0 text-[11px]">
+              Kayıt İncele →
+            </a>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <footer th:replace="~{fragments/footer :: footer}"></footer>
+
+  <script th:src="@{/js/app.js}" src="/js/app.js"></script>
+</body>
+</html>

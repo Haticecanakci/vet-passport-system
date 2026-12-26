@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+
+<!-- ================= ORTAK NAVBAR (giriş yapmış kullanıcılar) =================
+     Kullanım: th:replace="~{fragments/navbar :: navbar('dashboard')}"
+     active: dashboard | pets | pet-new | passport | appointments | exam | users | clinics -->
+<header th:fragment="navbar(active)" class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-emerald-100 shadow-sm">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 py-3 flex items-center justify-between gap-4">
+
+    <!-- Brand Logo -->
+    <a th:href="@{/}" class="flex items-center gap-2.5 group shrink-0">
+      <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-teal-600 to-emerald-500 flex items-center justify-center text-white text-lg shadow-md shadow-teal-500/20 group-hover:scale-105 transition-transform">
+        <i class="fa-solid fa-paw"></i>
+      </div>
+      <div class="hidden sm:block">
+        <span class="text-lg font-bold bg-gradient-to-r from-teal-700 to-emerald-600 bg-clip-text text-transparent">VetPassport</span>
+        <span class="block text-[10px] font-medium text-teal-600 uppercase tracking-wider">Takip Sistemi</span>
+      </div>
+    </a>
+
+    <!-- Navigation Links -->
+    <nav class="hidden lg:flex items-center gap-1.5 text-xs font-semibold text-slate-600">
+      <a th:href="@{/dashboard}" class="px-3 py-2 rounded-xl flex items-center gap-1.5 transition-all"
+         th:classappend="${active == 'dashboard'} ? 'bg-teal-50 text-teal-700 border border-teal-200' : 'hover:bg-slate-100 hover:text-teal-700'">
+        <i class="fa-solid fa-chart-pie" th:classappend="${active == 'dashboard'} ? 'text-teal-600' : 'text-teal-500'"></i> Panel
+      </a>
+      <a th:href="@{/pets}" class="px-3 py-2 rounded-xl flex items-center gap-1.5 transition-all"
+         th:classappend="${active == 'pets'} ? 'bg-teal-50 text-teal-700 border border-teal-200' : 'hover:bg-slate-100 hover:text-teal-700'">
+        <i class="fa-solid fa-paw" th:classappend="${active == 'pets'} ? 'text-teal-600' : 'text-teal-500'"></i>
+        <span sec:authorize="hasRole('OWNER')">Hayvanlarım</span><span sec:authorize="!hasRole('OWNER')">Hayvanlar</span>
+      </a>
+      <a th:href="@{/pets/new}" class="px-3 py-2 rounded-xl flex items-center gap-1.5 transition-all"
+         th:classappend="${active == 'pet-new'} ? 'bg-teal-50 text-teal-700 border border-teal-200' : 'hover:bg-slate-100 hover:text-teal-700'">
+        <i class="fa-solid fa-plus-circle" th:classappend="${active == 'pet-new'} ? 'text-teal-600' : 'text-teal-500'"></i> Yeni Hayvan
+      </a>
+      <a th:href="@{/passport}" class="px-3 py-2 rounded-xl flex items-center gap-1.5 transition-all"
+         th:classappend="${active == 'passport'} ? 'bg-teal-50 text-teal-700 border border-teal-200' : 'hover:bg-slate-100 hover:text-teal-700'">
+        <i class="fa-solid fa-id-card" th:classappend="${active == 'passport'} ? 'text-teal-600' : 'text-teal-500'"></i> Pasaport
+      </a>
+      <a th:href="@{/appointments}" class="px-3 py-2 rounded-xl flex items-center gap-1.5 transition-all"
+         th:classappend="${active == 'appointments'} ? 'bg-teal-50 text-teal-700 border border-teal-200' : 'hover:bg-slate-100 hover:text-teal-700'">
+        <i class="fa-solid fa-calendar-check" th:classappend="${active == 'appointments'} ? 'text-teal-600' : 'text-teal-500'"></i> Randevular
+      </a>
+      <a sec:authorize="hasRole('VET')" th:href="@{/vet/exam}" class="px-3 py-2 rounded-xl flex items-center gap-1.5 transition-all"
+         th:classappend="${active == 'exam'} ? 'bg-teal-50 text-teal-700 border border-teal-200' : 'hover:bg-slate-100 hover:text-teal-700'">
+        <i class="fa-solid fa-stethoscope" th:classappend="${active == 'exam'} ? 'text-teal-600' : 'text-teal-500'"></i> Muayene
+      </a>
+      <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/users}" class="px-3 py-2 rounded-xl flex items-center gap-1.5 transition-all"
+         th:classappend="${active == 'users'} ? 'bg-teal-50 text-teal-700 border border-teal-200' : 'hover:bg-slate-100 hover:text-teal-700'">
+        <i class="fa-solid fa-users-gear" th:classappend="${active == 'users'} ? 'text-teal-600' : 'text-teal-500'"></i> Kullanıcılar
+      </a>
+      <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/clinics}" class="px-3 py-2 rounded-xl flex items-center gap-1.5 transition-all"
+         th:classappend="${active == 'clinics'} ? 'bg-teal-50 text-teal-700 border border-teal-200' : 'hover:bg-slate-100 hover:text-teal-700'">
+        <i class="fa-solid fa-hospital" th:classappend="${active == 'clinics'} ? 'text-teal-600' : 'text-teal-500'"></i> Klinikler
+      </a>
+      <a th:href="@{/emergency}" class="px-3 py-2 rounded-xl hover:bg-red-50 text-red-600 flex items-center gap-1.5 transition-all">
+        <i class="fa-solid fa-truck-medical text-red-500"></i> Acil Nöbetçi
+      </a>
+    </nav>
+
+    <!-- Oturumdaki kullanıcı + çıkış -->
+    <div class="flex items-center gap-2" th:if="${currentUser != null}">
+      <div class="flex items-center bg-slate-100 p-1 rounded-2xl border border-slate-200 shadow-inner">
+        <span class="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 text-white shadow-sm"
+              th:classappend="${currentUser.vet} ? 'bg-blue-600' : (${currentUser.admin} ? 'bg-slate-800' : 'bg-teal-600')"
+              th:title="${currentUser.role.label}">
+          <span th:text="${currentUser.vet} ? '🩺' : (${currentUser.admin} ? '🛡️' : '🏠')">🏠</span>
+          <span class="hidden sm:inline" th:text="${currentUser.fullName}">Ahmet Yılmaz</span>
+        </span>
+      </div>
+
+      <!-- Çıkış (POST /logout) -->
+      <form th:action="@{/logout}" method="post" class="m-0">
+        <button type="submit" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-sm transition-colors" title="Çıkış Yap">
+          <i class="fa-solid fa-arrow-right-from-bracket"></i>
+        </button>
+      </form>
+    </div>
+
+  </div>
+</header>
+
+<!-- ================= ANA SAYFA NAVBAR (girişsiz) ================= -->
+<header th:fragment="publicNavbar" class="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-emerald-100 shadow-sm">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 py-3.5 flex items-center justify-between">
+
+    <!-- Logo -->
+    <a th:href="@{/}" class="flex items-center gap-3 group">
+      <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-teal-600 to-emerald-500 flex items-center justify-center text-white text-xl shadow-md shadow-teal-500/20 group-hover:scale-105 transition-transform">
+        <i class="fa-solid fa-paw"></i>
+      </div>
+      <div>
+        <span class="text-xl font-bold bg-gradient-to-r from-teal-700 to-emerald-600 bg-clip-text text-transparent">VetPassport</span>
+        <span class="block text-[11px] font-medium text-teal-600 tracking-wider uppercase">Dijital Sağlık & Takip</span>
+      </div>
+    </a>
+
+    <!-- Navigation links -->
+    <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
+      <a href="#hero" class="hover:text-teal-600 transition-colors flex items-center gap-1.5">
+        <i class="fa-solid fa-house text-teal-500 text-xs"></i> Ana Sayfa
+      </a>
+      <a href="#chip-search" class="hover:text-amber-600 transition-colors flex items-center gap-1.5 font-semibold text-amber-700 bg-amber-50 px-3 py-1 rounded-full border border-amber-200">
+        <i class="fa-solid fa-triangle-exclamation text-amber-500"></i> Acil Çip Sorgu
+      </a>
+      <a href="#nobetci-klinikler" class="hover:text-teal-600 transition-colors flex items-center gap-1.5">
+        <i class="fa-solid fa-hospital text-teal-500 text-xs"></i> Nöbetçi Klinikler
+      </a>
+      <a th:href="@{/dashboard}" class="hover:text-teal-600 transition-colors flex items-center gap-1.5">
+        <i class="fa-solid fa-chart-pie text-teal-500 text-xs"></i> Panel
+      </a>
+    </nav>
+
+    <!-- Action Button -->
+    <div class="flex items-center gap-3">
+      <a th:if="${currentUser == null}" th:href="@{/login}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-semibold text-sm shadow-md shadow-teal-600/20 hover:shadow-lg hover:shadow-teal-600/30 transition-all transform hover:-translate-y-0.5">
+        <i class="fa-solid fa-user-lock"></i>
+        <span>Giriş Yap / Kayıt Ol</span>
+      </a>
+      <a th:if="${currentUser != null}" th:href="@{/dashboard}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-semibold text-sm shadow-md shadow-teal-600/20 hover:shadow-lg hover:shadow-teal-600/30 transition-all transform hover:-translate-y-0.5">
+        <i class="fa-solid fa-chart-pie"></i>
+        <span th:text="${currentUser.fullName} + ' • Panel'">Panel</span>
+      </a>
+    </div>
+  </div>
+</header>
+
+</body>
+</html>

@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Dijital Sağlık Pasaportu | VetPassport')}"></head>
+<body class="bg-slate-50 text-slate-800 flex flex-col min-h-screen font-sans antialiased">
+
+  <header th:replace="~{fragments/navbar :: navbar('passport')}"></header>
+
+  <main class="flex-1 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full space-y-8">
+
+    <!-- Top Selector Bar (Hayvan Seçimi & Hızlı Eylemler) -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center text-base">
+          <i class="fa-solid fa-id-card-clip"></i>
+        </div>
+        <div>
+          <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Görüntülenen Pasaport:</span>
+          <div class="flex items-center gap-2">
+            <select id="petSelector" onchange="window.location.href = '/pets/' + this.value"
+                    class="font-bold text-sm text-slate-800 bg-transparent outline-none cursor-pointer hover:text-teal-700">
+              <option th:each="p : ${pets}" th:value="${p.id}" th:selected="${p.id == pet.id}"
+                      th:text="|${p.photoEmoji ?: '🐾'} ${p.name} (${p.species} - ${p.breed})|">🐱 Pamuq</option>
+            </select>
+            <i class="fa-solid fa-chevron-down text-xs text-slate-400"></i>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="window.print()"
+                class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs flex items-center gap-1.5 transition-colors" title="Pasaportu Yazdır">
+          <i class="fa-solid fa-print"></i>
+          <span>Yazdır</span>
+        </button>
+        <a th:if="${canEdit}" th:href="@{/pets/{id}/edit(id=${pet.id})}"
+           class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs flex items-center gap-1.5 transition-colors">
+          <i class="fa-solid fa-pen"></i>
+          <span>Düzenle</span>
+        </a>
+        <form th:if="${canDelete}" th:action="@{/pets/{id}/delete(id=${pet.id})}" method="post" class="m-0"
+              data-confirm="Dostunuzun vefat ettiğini onaylıyor musunuz? Onayladığınızda dijital pasaport kaydı ve bekleyen aşı/randevu takvimi sistemden kaldırılacaktır.">
+          <button type="submit" class="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 font-semibold text-xs flex items-center gap-1.5 transition-colors border border-red-200">
+            <i class="fa-regular fa-trash-can"></i>
+            <span>Vefat Kaydı</span>
+          </button>
+        </form>
+        <a th:href="@{/pets/new}"
+           class="px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 font-bold text-xs flex items-center gap-1.5 transition-colors border border-teal-200">
+          <i class="fa-solid fa-plus"></i>
+          <span>Yeni Hayvan Ekle</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- ÜST BÖLÜM: RESMİ SAĞLIK PASAPORTU KİMLİK KARTI                      -->
+    <!-- =================================================================== -->
+    <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-teal-800 via-teal-900 to-slate-900 text-white shadow-2xl border border-teal-700/60 p-6 sm:p-8">
+
+      <div class="absolute -right-8 -bottom-8 text-9xl text-white/5 select-none pointer-events-none font-black">🐾</div>
+
+      <!-- Pasaport Başlık Şeridi -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-6 border-b border-teal-700/60">
+        <div class="flex items-center gap-3">
+          <span class="text-3xl">🇹🇷</span>
+          <div>
+            <div class="text-[11px] font-mono tracking-widest uppercase text-teal-300 font-bold">T.C. TARIM VE ORMAN BAKANLIĞI STANDARTLARINDA</div>
+            <h1 class="text-xl sm:text-2xl font-extrabold tracking-wide text-white">EVCİL HAYVAN SAĞLIK PASAPORTU</h1>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>RESMİ AKTİF PASAPORT</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Pasaport Ana İçerik Grid -->
+      <div class="mt-6 grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+
+        <!-- Sol: Fotoğraf & Temel Tanım -->
+        <div class="md:col-span-4 flex flex-col items-center text-center p-5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-sm">
+          <div class="relative">
+            <div id="passportEmoji" class="w-28 h-28 rounded-3xl bg-gradient-to-tr from-amber-400 to-amber-200 text-6xl flex items-center justify-center shadow-2xl border-4 border-white/20" th:text="${pet.photoEmoji ?: '🐾'}">🐱</div>
+            <span id="passportSpeciesBadge" class="absolute -bottom-2 -right-2 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-teal-600 text-white border-2 border-slate-900" th:text="${pet.species}">Kedi</span>
+          </div>
+
+          <h2 id="passportPetName" class="text-2xl font-black text-white mt-4" th:text="${pet.name}">Pamuq</h2>
+          <p id="passportPetBreed" class="text-xs text-teal-200 font-medium mt-0.5" th:text="|${pet.breed ?: '-'} • ${pet.color ?: '-'}|">Van Kedisi • Beyaz</p>
+
+          <div class="mt-4 pt-3 border-t border-white/10 w-full space-y-1.5 text-xs">
+            <div class="flex justify-between text-teal-300">
+              <span>Pasaport No:</span>
+              <span id="passportNoText" class="font-mono font-bold text-amber-300" th:text="${pet.passportNo}">VPP-2024-PET001</span>
+            </div>
+            <div class="flex justify-between text-teal-300">
+              <span>Mikroçip No:</span>
+              <span id="passportChipText" class="font-mono font-bold text-white" th:text="${pet.microchipNo ?: 'Kayıtsız'}">MC123456789</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Orta: Detaylı Sağlık & Kimlik Parametreleri -->
+        <div class="md:col-span-5 space-y-4">
+          <div class="grid grid-cols-2 gap-3 text-xs">
+
+            <div class="p-3 rounded-xl bg-white/5 border border-white/10">
+              <span class="text-[10px] text-teal-300 block uppercase tracking-wider">Cinsiyet</span>
+              <span id="passportGender" class="font-bold text-slate-100 text-sm" th:text="${pet.gender ?: 'Bilinmiyor'}">Dişi</span>
+            </div>
+
+            <div class="p-3 rounded-xl bg-white/5 border border-white/10">
+              <span class="text-[10px] text-teal-300 block uppercase tracking-wider">Doğum Tarihi</span>
+              <span id="passportBirth" class="font-bold text-slate-100 text-sm" th:text="${pet.birthDate != null} ? ${#temporals.format(pet.birthDate, 'dd MMMM yyyy')} : '—'">15 Mart 2021</span>
+            </div>
+
+            <div class="p-3 rounded-xl bg-white/5 border border-white/10">
+              <span class="text-[10px] text-teal-300 block uppercase tracking-wider">Güncel Ağırlık</span>
+              <span id="passportWeight" class="font-bold text-slate-100 text-sm" th:text="${pet.latestWeight != null} ? ${pet.latestWeight} + ' kg' : '—'">4.5 kg</span>
+            </div>
+
+            <div class="p-3 rounded-xl bg-white/5 border border-white/10">
+              <span class="text-[10px] text-teal-300 block uppercase tracking-wider">Kan Grubu</span>
+              <span id="passportBlood" class="font-bold text-slate-100 text-sm" th:text="${pet.bloodType ?: 'Bilinmiyor'}">A Grubu (Feline)</span>
+            </div>
+
+            <div class="p-3 rounded-xl bg-white/5 border border-white/10">
+              <span class="text-[10px] text-teal-300 block uppercase tracking-wider">Kısırlaştırma</span>
+              <span class="font-bold text-slate-100 text-sm" th:text="${pet.sterilized == null} ? 'Bilinmiyor' : (${pet.sterilized} ? 'Evet' : 'Hayır')">Evet</span>
+            </div>
+
+            <div class="p-3 rounded-xl bg-white/5 border border-white/10">
+              <span class="text-[10px] text-teal-300 block uppercase tracking-wider">Kayıt Tarihi</span>
+              <span class="font-bold text-slate-100 text-sm" th:text="${pet.createdAt != null} ? ${#temporals.format(pet.createdAt, 'dd MMMM yyyy')} : '—'">10 Ocak 2024</span>
+            </div>
+
+            <div class="p-3 rounded-xl bg-white/5 border border-white/10 col-span-2">
+              <span class="text-[10px] text-teal-300 block uppercase tracking-wider">Kayıtlı Sahip & Telefon</span>
+              <span id="passportOwnerInfo" class="font-semibold text-slate-100 text-sm" th:text="|${pet.owner.fullName} (${pet.owner.phone ?: '-'})|">Ahmet Yılmaz (0551 045 6810)</span>
+            </div>
+          </div>
+
+          <!-- Alerji & Özel Not Rozetleri -->
+          <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-400/30">
+            <span class="text-[10px] font-bold text-amber-300 uppercase tracking-wider flex items-center gap-1.5 mb-1.5">
+              <i class="fa-solid fa-triangle-exclamation"></i>
+              <span>Kayıtlı Alerji & Tıbbi Hassasiyetler:</span>
+            </span>
+            <div id="passportAllergiesList" class="flex flex-wrap gap-1.5">
+              <span th:if="${pet.allergies == null}" class="text-xs text-teal-200">Bilinen herhangi bir alerji veya kronik rahatsızlık bildirilmemiştir.</span>
+              <th:block th:if="${pet.allergies != null}">
+                <span th:each="a : ${#strings.arraySplit(pet.allergies, ',;')}"
+                      class="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-amber-400 text-amber-950 border border-amber-300"
+                      th:text="'⚠️ ' + ${#strings.trim(a)}">⚠️ Alerji</span>
+              </th:block>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sağ: Dinamik QR Kod ve Acil Durum Butonu -->
+        <div class="md:col-span-3 flex flex-col items-center justify-center p-5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-sm text-center space-y-3">
+          <span class="text-[10px] font-bold tracking-widest text-teal-300 uppercase">Tasma QR Kodu</span>
+
+          <div class="p-2.5 bg-white rounded-2xl shadow-xl flex items-center justify-center">
+            <div id="qrcodeCanvas" th:data-chip="${pet.microchipNo ?: pet.passportNo}"></div>
+          </div>
+
+          <p class="text-[11px] text-teal-200">
+            Kayıp durumunda sokakta bulan kişi kamerasıyla bu kodu okutarak acil karta ulaşır.
+          </p>
+
+          <a id="btnEmergencyPreview" th:href="@{/emergency(chip=${pet.microchipNo ?: pet.passportNo})}"
+             class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-700 hover:to-amber-700 text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-2 transform active:scale-95">
+            <i class="fa-solid fa-truck-medical"></i>
+            <span>Acil Durum Kartını Aç</span>
+          </a>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- ALT BÖLÜM: 3 SEKME (AŞI, MUAYENE/REÇETE, KİLO GRAFİĞİ)              -->
+    <!-- =================================================================== -->
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+
+      <div class="flex border-b border-slate-200 bg-slate-50/70 p-2 gap-2 text-xs font-bold text-slate-600 overflow-x-auto">
+        <button type="button" id="tabBtnVaccines" onclick="switchPassportTab('vaccines')"
+                class="px-5 py-3 rounded-2xl bg-white text-teal-700 shadow-sm flex items-center gap-2 transition-all whitespace-nowrap">
+          <i class="fa-solid fa-syringe text-teal-600"></i>
+          <span>1. Aşı Takvimi & Rapeller</span>
+        </button>
+        <button type="button" id="tabBtnExams" onclick="switchPassportTab('exams')"
+                class="px-5 py-3 rounded-2xl hover:text-slate-900 flex items-center gap-2 transition-all whitespace-nowrap">
+          <i class="fa-solid fa-notes-medical text-slate-400"></i>
+          <span>2. Muayene & Reçete Geçmişi</span>
+        </button>
+        <button type="button" id="tabBtnWeight" onclick="switchPassportTab('weight')"
+                class="px-5 py-3 rounded-2xl hover:text-slate-900 flex items-center gap-2 transition-all whitespace-nowrap">
+          <i class="fa-solid fa-chart-line text-slate-400"></i>
+          <span>3. Kilo Gelişim Grafiği</span>
+        </button>
+      </div>
+
+      <div class="p-6 sm:p-8">
+
+        <!-- ================= SEKME 1: AŞI TAKVİMİ ================= -->
+        <div id="tabContentVaccines" class="space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Uygulanan ve Planlanan Aşılar</h3>
+              <p class="text-xs text-slate-500">Türe özel standart protokol ve veteriner hekim onaylı aşı geçmişi</p>
+            </div>
+            <a id="btnAddVaccineApt" th:href="@{/appointments(petId=${pet.id},reason='Aşı & Parazit Uygulaması')}"
+               class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs flex items-center gap-1.5 transition-colors">
+              <i class="fa-solid fa-calendar-plus"></i> Aşı İçin Randevu Al
+            </a>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead>
+                <tr class="text-slate-400 uppercase tracking-wider border-b border-slate-100 bg-slate-50/50">
+                  <th class="py-3 px-4 font-semibold">Aşı / Biyolojik Ürün</th>
+                  <th class="py-3 px-4 font-semibold">Planlanan Tarih</th>
+                  <th class="py-3 px-4 font-semibold">Uygulama Tarihi</th>
+                  <th class="py-3 px-4 font-semibold">Uygulayan Hekim & Seri No</th>
+                  <th class="py-3 px-4 font-semibold">Durum</th>
+                </tr>
+              </thead>
+              <tbody id="vaccinesTableBody" class="divide-y divide-slate-100 text-slate-700">
+                <tr th:if="${#lists.isEmpty(pet.vaccines)}">
+                  <td colspan="5" class="py-6 text-center text-xs text-slate-400">Bu evcil hayvan için aşı kaydı bulunmuyor.</td>
+                </tr>
+                <tr th:each="v : ${pet.vaccines}" class="hover:bg-slate-50/70 transition-colors">
+                  <td class="py-3.5 px-4 font-bold text-slate-800">
+                    <i class="fa-solid fa-syringe text-teal-600 mr-1.5"></i> <span th:text="${v.name}">Kuduz Aşısı</span>
+                    <span th:if="${!#strings.isEmpty(v.notes)}" class="block text-[10px] text-slate-400 font-normal" th:text="${v.notes}">Not</span>
+                  </td>
+                  <td class="py-3.5 px-4 font-mono text-slate-600" th:text="${#temporals.format(v.scheduledDate, 'dd MMMM yyyy')}">01 Ocak 2026</td>
+                  <td class="py-3.5 px-4 font-mono" th:classappend="${v.done} ? 'text-emerald-700 font-bold' : 'text-slate-400'"
+                      th:text="${v.done} ? ${#temporals.format(v.administeredDate, 'dd MMMM yyyy')} : 'Henüz Yapılmadı'">Henüz Yapılmadı</td>
+                  <td class="py-3.5 px-4 text-slate-600">
+                    <div class="font-medium" th:text="${v.vetName ?: '—'}">—</div>
+                    <div class="text-[10px] font-mono text-slate-400" th:if="${v.batchNo != null}" th:text="'Seri: ' + ${v.batchNo}"></div>
+                  </td>
+                  <td class="py-3.5 px-4">
+                    <span th:if="${v.overdue}" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700 border border-red-200"><i class="fa-solid fa-circle-exclamation mr-1"></i>Gecikmiş</span>
+                    <span th:if="${v.upcoming}" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700 border border-amber-200"><i class="fa-regular fa-clock mr-1"></i>Yaklaşıyor</span>
+                    <span th:if="${v.done}" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200"><i class="fa-solid fa-check mr-1"></i>Tamamlandı</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ================= SEKME 2: MUAYENE & REÇETE GEÇMİŞİ ================= -->
+        <div id="tabContentExams" class="space-y-4 hidden">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Klinik Muayene & Elektronik Reçeteler</h3>
+              <p class="text-xs text-slate-500">Geçmiş veteriner ziyaretleri, teşhisler, tedavi protokolleri ve ilaç dozajları</p>
+            </div>
+            <a th:if="${currentUser.vet}" id="btnNewExam" th:href="@{/vet/exam(petId=${pet.id})}"
+               class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-1.5 transition-colors">
+              <i class="fa-solid fa-stethoscope"></i> Yeni Muayene Ekle
+            </a>
+            <a th:unless="${currentUser.vet}" id="btnOwnerBookApt" th:href="@{/appointments(petId=${pet.id})}"
+               class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs flex items-center gap-1.5 transition-colors">
+              <i class="fa-solid fa-calendar-plus"></i> Randevu Al
+            </a>
+          </div>
+
+          <div id="examsTimelineContainer" class="space-y-4">
+            <div th:if="${#lists.isEmpty(pet.exams)}" class="py-8 text-center text-xs text-slate-400">Bu evcil hayvan için geçmiş muayene kaydı bulunmuyor.</div>
+
+            <div th:each="exam, st : ${pet.exams}" class="border border-slate-200 rounded-2xl p-5 hover:border-teal-300 transition-all bg-white shadow-sm space-y-3">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-8 h-8 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center text-sm font-bold" th:text="'#' + ${st.count}">#1</span>
+                  <div>
+                    <h4 class="text-sm font-bold text-slate-900">Klinik Muayene & Teşhis</h4>
+                    <span class="text-[11px] text-slate-500 font-medium" th:text="'Hekim: ' + ${exam.vetName}">Hekim</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-mono font-semibold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg" th:text="${#temporals.format(exam.date, 'dd MMMM yyyy')}">Tarih</span>
+                  <span th:if="${exam.weight != null}" class="text-xs font-bold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-lg border border-teal-200" th:text="${exam.weight} + ' kg'">4.2 kg</span>
+                </div>
+              </div>
+
+              <div class="grid sm:grid-cols-2 gap-3 text-xs">
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                  <span class="text-slate-400 font-semibold block text-[10px] uppercase">Geliş Şikâyeti:</span>
+                  <span class="text-slate-700 font-medium" th:text="${exam.complaint ?: 'Rutin kontrol'}">Şikayet</span>
+                </div>
+                <div class="p-3 rounded-xl bg-emerald-50/50 border border-emerald-100">
+                  <span class="text-emerald-700 font-semibold block text-[10px] uppercase">Klinik Teşhis:</span>
+                  <span class="text-emerald-900 font-bold" th:text="${exam.diagnosis ?: 'Genel sağlık durumu normal'}">Teşhis</span>
+                </div>
+              </div>
+
+              <div class="text-xs text-slate-600">
+                <span class="font-bold text-slate-700">Uygulanan Tedavi:</span> <span th:text="${exam.treatment ?: 'Gözlem'}">Tedavi</span>
+                <div th:if="${exam.notes != null}" class="text-[11px] text-slate-500 mt-1 italic"><i class="fa-solid fa-comment-medical text-slate-400 mr-1"></i><span th:text="'Hekim Notu: ' + ${exam.notes}">Not</span></div>
+              </div>
+
+              <!-- Reçete Kartı (Varsa) -->
+              <div th:unless="${#lists.isEmpty(exam.prescriptionItems)}" class="mt-3 p-3.5 rounded-xl bg-teal-50/70 border border-teal-200">
+                <div class="flex items-center gap-2 text-xs font-bold text-teal-900 mb-2">
+                  <i class="fa-solid fa-prescription text-teal-600"></i>
+                  <span th:text="|Elektronik Veteriner Reçetesi (#RX-${exam.id})|">Elektronik Veteriner Reçetesi</span>
+                </div>
+                <div class="space-y-1.5">
+                  <div th:each="m : ${exam.prescriptionItems}" class="flex flex-col sm:flex-row sm:items-center justify-between text-xs bg-white p-2 rounded-lg border border-teal-100 gap-1">
+                    <span class="font-bold text-slate-800" th:text="'💊 ' + ${m.name}">💊 İlaç</span>
+                    <span class="text-teal-800 font-mono text-[11px]" th:text="|${m.dose ?: '-'} • ${m.route ?: 'Oral'} • ${m.frequency ?: '-'} • ${m.duration ?: '-'}|">doz</span>
+                  </div>
+                </div>
+                <div th:if="${exam.prescriptionNotes != null}" class="text-[10px] text-teal-700 mt-2 font-medium" th:text="'Reçete Notu: ' + ${exam.prescriptionNotes}">Not</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================= SEKME 3: KİLO GELİŞİM GRAFİĞİ ================= -->
+        <div id="tabContentWeight" class="space-y-6 hidden">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Kilo Değişim Takibi (Chart.js)</h3>
+              <p class="text-xs text-slate-500">Zaman içindeki ağırlık eğrisi; obezite ve ani kilo kayıplarının takibi</p>
+            </div>
+            <form th:action="@{/pets/{id}/weights(id=${pet.id})}" method="post" class="flex items-center gap-2">
+              <input type="number" step="0.1" min="0.1" max="200" name="weight" id="newWeightInput" required placeholder="Örn: 4.6"
+                     class="w-24 px-3 py-1.5 rounded-xl border border-slate-200 text-xs outline-none"/>
+              <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs">
+                Kilo Ekle
+              </button>
+            </form>
+          </div>
+
+          <div class="w-full bg-slate-50/70 p-4 rounded-2xl border border-slate-100" style="min-height: 320px; height: 360px;">
+            <canvas id="weightChartCanvas"></canvas>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <footer th:replace="~{fragments/footer :: footer}"></footer>
+
+  <!-- QRCode.js ve Chart.js (görsel kütüphaneler) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script th:src="@{/js/app.js}" src="/js/app.js"></script>
+
+  <script th:inline="javascript">
+    /* Kilo verisi sunucudan gelir */
+    const weightLabels = /*[[${weightLabels}]]*/ [];
+    const weightValues = /*[[${weightValues}]]*/ [];
+    let weightChartDrawn = false;
+
+    function switchPassportTab(tabName) {
+      const tabs = {
+        vaccines: ['tabContentVaccines', 'tabBtnVaccines', 'text-teal-700'],
+        exams:    ['tabContentExams',    'tabBtnExams',    'text-blue-700'],
+        weight:   ['tabContentWeight',   'tabBtnWeight',   'text-emerald-700'],
+      };
+      Object.values(tabs).forEach(([content, btn]) => {
+        document.getElementById(content).classList.add('hidden');
+        document.getElementById(btn).className = 'px-5 py-3 rounded-2xl hover:text-slate-900 flex items-center gap-2 transition-all whitespace-nowrap text-slate-500';
+      });
+      const [content, btn, color] = tabs[tabName] || tabs.vaccines;
+      document.getElementById(content).classList.remove('hidden');
+      document.getElementById(btn).className = `px-5 py-3 rounded-2xl bg-white ${color} shadow-sm flex items-center gap-2 transition-all whitespace-nowrap font-bold`;
+
+      if (tabName === 'weight' && !weightChartDrawn) {
+        VP.renderWeightChart(document.getElementById('weightChartCanvas'), weightLabels, weightValues);
+        weightChartDrawn = true;
+      }
+    }
+
+    // Tasma QR kodu: acil durum kartı adresi
+    const qrEl = document.getElementById('qrcodeCanvas');
+    VP.renderQr(qrEl, `${window.location.origin}/emergency?chip=${encodeURIComponent(qrEl.dataset.chip)}`, 120);
+
+    switchPassportTab(/*[[${tab}]]*/ 'vaccines');
+  </script>
+</body>
+</html>

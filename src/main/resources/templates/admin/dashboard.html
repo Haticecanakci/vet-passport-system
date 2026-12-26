@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Yönetici Paneli | VetPassport')}"></head>
+<body class="bg-slate-50 text-slate-800 flex flex-col min-h-screen font-sans antialiased">
+
+  <header th:replace="~{fragments/navbar :: navbar('dashboard')}"></header>
+
+  <main class="flex-1 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full space-y-8">
+
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-semibold mb-2">
+          <i class="fa-solid fa-user-shield"></i> Yönetici Paneli
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+          Hoş geldiniz, <span class="text-teal-700" th:text="${currentUser.fullName}">Yönetici</span>
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1">Kullanıcı hesapları, klinikler ve sistem kayıtlarının genel görünümü</p>
+      </div>
+      <div class="flex gap-2">
+        <a th:href="@{/admin/users/new}" class="px-5 py-3 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-bold text-xs shadow-md shadow-teal-600/20 transition-all flex items-center gap-2">
+          <i class="fa-solid fa-user-plus"></i> Yeni Kullanıcı
+        </a>
+        <a th:href="@{/admin/clinics/new}" class="px-5 py-3 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs transition-all flex items-center gap-2">
+          <i class="fa-solid fa-hospital"></i> Yeni Klinik
+        </a>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <a th:href="@{/admin/users}" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-teal-300 transition-all">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold text-slate-500">Toplam Kullanıcı</span>
+          <span class="w-9 h-9 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center"><i class="fa-solid fa-users"></i></span>
+        </div>
+        <div class="text-2xl font-extrabold text-slate-900" th:text="${userCount}">7</div>
+        <div class="text-[11px] text-slate-500 mt-1">
+          <span th:text="${ownerCount}">1</span> sahip • <span th:text="${vetCount}">5</span> hekim • <span th:text="${adminCount}">1</span> yönetici
+        </div>
+      </a>
+      <a th:href="@{/admin/users(status='LOCKED')}" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-red-300 transition-all">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold text-slate-500">Kilitli Hesap</span>
+          <span class="w-9 h-9 rounded-xl bg-red-50 text-red-600 flex items-center justify-center"><i class="fa-solid fa-lock"></i></span>
+        </div>
+        <div class="text-2xl font-extrabold text-slate-900" th:text="${lockedCount}">0</div>
+        <div class="text-[11px] text-slate-500 mt-1">Giriş yapması engellenen kullanıcılar</div>
+      </a>
+      <a th:href="@{/pets}" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-teal-300 transition-all">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold text-slate-500">Kayıtlı Hayvan</span>
+          <span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-paw"></i></span>
+        </div>
+        <div class="text-2xl font-extrabold text-slate-900" th:text="${petCount}">2</div>
+        <div class="text-[11px] text-slate-500 mt-1">Dijital pasaportu olan hayvanlar</div>
+      </a>
+      <a th:href="@{/appointments}" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-blue-300 transition-all">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold text-slate-500">Randevular</span>
+          <span class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"><i class="fa-solid fa-calendar-check"></i></span>
+        </div>
+        <div class="text-2xl font-extrabold text-slate-900" th:text="${appointmentCount}">3</div>
+        <div class="text-[11px] text-slate-500 mt-1"><span th:text="${confirmedCount}">2</span> onaylı / bekleyen</div>
+      </a>
+    </div>
+
+    <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <i class="fa-solid fa-hospital text-teal-600"></i>
+          <span>Klinikler (<span th:text="${clinicCount}">3</span>)</span>
+        </h2>
+        <a th:href="@{/admin/clinics}" class="text-xs font-bold text-teal-700 hover:underline">Tümünü yönet →</a>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div th:each="c : ${clinics}" class="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-1">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-sm text-slate-900" th:text="${c.name}">Pati Veteriner</h3>
+            <span th:if="${c.onDuty}" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">🟢 Nöbetçi</span>
+          </div>
+          <p class="text-[11px] text-slate-500" th:text="|${c.district} / ${c.city}|">Bağcılar / İstanbul</p>
+          <p class="text-[11px] text-slate-500"><i class="fa-solid fa-user-doctor mr-1"></i><span th:text="${#lists.size(c.vets)}">2</span> hekim</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <a th:href="@{/admin/users}" class="p-5 rounded-2xl bg-white border border-slate-200 hover:border-teal-300 shadow-sm flex items-center gap-3 transition-all">
+        <span class="w-10 h-10 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center"><i class="fa-solid fa-users-gear"></i></span>
+        <div><div class="text-sm font-bold text-slate-900">Kullanıcı Yönetimi</div><div class="text-[11px] text-slate-500">Ekle, düzenle, kilitle, sil</div></div>
+      </a>
+      <a th:href="@{/pets}" class="p-5 rounded-2xl bg-white border border-slate-200 hover:border-teal-300 shadow-sm flex items-center gap-3 transition-all">
+        <span class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center"><i class="fa-solid fa-shield-cat"></i></span>
+        <div><div class="text-sm font-bold text-slate-900">Evcil Hayvanlar</div><div class="text-[11px] text-slate-500">Tüm pasaport kayıtları</div></div>
+      </a>
+      <a th:href="@{/appointments}" class="p-5 rounded-2xl bg-white border border-slate-200 hover:border-teal-300 shadow-sm flex items-center gap-3 transition-all">
+        <span class="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center"><i class="fa-solid fa-calendar-days"></i></span>
+        <div><div class="text-sm font-bold text-slate-900">Randevular</div><div class="text-[11px] text-slate-500">Tarih / durum / hekim filtresi</div></div>
+      </a>
+    </div>
+
+  </main>
+
+  <footer th:replace="~{fragments/footer :: footer}"></footer>
+  <script th:src="@{/js/app.js}" src="/js/app.js"></script>
+</body>
+</html>

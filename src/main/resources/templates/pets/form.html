@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${petForm.new} ? 'Yeni Evcil Hayvan Kaydı & Pasaport | VetPassport' : 'Evcil Hayvan Düzenle | VetPassport')}"></head>
+<body class="bg-slate-50 text-slate-800 flex flex-col min-h-screen font-sans antialiased">
+
+  <header th:replace="~{fragments/navbar :: navbar(${petForm.new} ? 'pet-new' : 'pets')}"></header>
+
+  <!-- ================= MAIN CONTAINER ================= -->
+  <main class="flex-1 max-w-4xl mx-auto px-4 sm:px-6 py-8 w-full">
+
+    <!-- Page Header -->
+    <div class="mb-8">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-100 text-teal-800 text-xs font-semibold mb-2">
+        <i class="fa-solid fa-shield-cat"></i> Dijital Pasaport Oluşturucu
+      </div>
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight"
+          th:text="${petForm.new} ? 'Yeni Evcil Hayvan Kaydı' : ${editedPet.name} + ' – Bilgileri Düzenle'">Yeni Evcil Hayvan Kaydı</h1>
+      <p class="text-xs sm:text-sm text-slate-500 mt-1" th:if="${petForm.new}">
+        Bilgileri eksiksiz doldurun; sistem türüne göre otomatik aşı takvimi ve benzersiz bir Sağlık Pasaport Numarası üretecektir.
+      </p>
+      <p class="text-xs sm:text-sm text-slate-500 mt-1" th:unless="${petForm.new}">
+        Pasaport No: <span class="font-mono font-bold text-teal-700" th:text="${editedPet.passportNo}">VPP</span>
+      </p>
+    </div>
+
+    <!-- Registration Form -->
+    <form id="petAddForm" th:object="${petForm}"
+          th:action="${petForm.new} ? @{/pets} : @{/pets/{id}(id=${petForm.id})}"
+          method="post" class="space-y-6" novalidate>
+
+      <!-- Genel hatalar -->
+      <div th:if="${#fields.hasGlobalErrors()}" class="p-4 rounded-2xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700">
+        <p th:each="err : ${#fields.globalErrors()}" th:text="${err}">Hata</p>
+      </div>
+      <div th:if="${#fields.hasErrors('*')}" class="p-4 rounded-2xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700 flex items-center gap-2">
+        <i class="fa-solid fa-circle-exclamation"></i> Lütfen işaretli alanları kontrol ediniz.
+      </div>
+
+      <!-- SECTION 1: TEMEL KİMLİK BİLGİLERİ -->
+      <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
+        <div class="flex items-center gap-3 pb-4 border-b border-slate-100">
+          <div class="w-10 h-10 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center text-lg">
+            <i class="fa-solid fa-paw"></i>
+          </div>
+          <div>
+            <h2 class="text-base font-bold text-slate-900">1. Temel Kimlik Bilgileri</h2>
+            <p class="text-xs text-slate-500">Dostunuzun genel tanım ve ırk özellikleri</p>
+          </div>
+        </div>
+
+        <!-- Avatar Emoji Seçici -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-2">Avatar / Profil Simgesi</label>
+          <div class="flex flex-wrap items-center gap-3" id="emojiSelector">
+            <label class="cursor-pointer" th:each="emoji : ${#strings.arraySplit('🐱,🐶,🐰,🦜,🐹,🐾', ',')}">
+              <input type="radio" th:field="*{photoEmoji}" th:value="${emoji}" class="peer sr-only">
+              <div class="w-12 h-12 rounded-2xl bg-slate-100 peer-checked:bg-teal-100 peer-checked:ring-2 peer-checked:ring-teal-600 text-2xl flex items-center justify-center transition-all" th:text="${emoji}">🐱</div>
+            </label>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Hayvan Adı -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Hayvanın Adı *</label>
+            <input
+              type="text"
+              th:field="*{name}"
+              placeholder="Örn: Pamuk, Boncuk, Ateş"
+              th:classappend="${#fields.hasErrors('name')} ? 'border-red-400' : 'border-slate-200'"
+              class="w-full px-3.5 py-2.5 rounded-xl border text-xs focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-none"
+            />
+            <p th:if="${#fields.hasErrors('name')}" th:errors="*{name}" class="text-[11px] text-red-600 mt-1"></p>
+          </div>
+
+          <!-- Tür -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Türü * (Aşı Takvimini Belirler)</label>
+            <select
+              th:field="*{species}"
+              th:disabled="${!petForm.new}"
+              th:classappend="${#fields.hasErrors('species')} ? 'border-red-400' : 'border-slate-200'"
+              class="w-full px-3.5 py-2.5 rounded-xl border text-xs focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-none bg-white disabled:bg-slate-100 disabled:text-slate-500"
+            >
+              <option value="Kedi">🐱 Kedi (Tricat + FeLV + Kuduz vb.)</option>
+              <option value="Köpek">🐶 Köpek (Karma + Bordetella + Kuduz vb.)</option>
+              <option value="Tavşan">🐰 Tavşan (VHD + Miyomatozis)</option>
+              <option value="Kuş">🦜 Kuş (Newcastle + Poliomyelit)</option>
+              <option value="Hamster / Kemirgen">🐹 Hamster / Kemirgen (Genel Sağlık Kontrolü)</option>
+              <option value="Diğer">🐾 Diğer (Genel Sağlık Kontrolü)</option>
+            </select>
+            <!-- Düzenlemede tür değiştirilemez (aşı takvimi türe göre oluşturuldu) -->
+            <input th:unless="${petForm.new}" type="hidden" th:field="*{species}">
+            <p th:if="${#fields.hasErrors('species')}" th:errors="*{species}" class="text-[11px] text-red-600 mt-1"></p>
+          </div>
+
+          <!-- Irk -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Irkı / Cinsi *</label>
+            <input
+              type="text"
+              th:field="*{breed}"
+              placeholder="Örn: British Shorthair, Golden Retriever, Tekir"
+              th:classappend="${#fields.hasErrors('breed')} ? 'border-red-400' : 'border-slate-200'"
+              class="w-full px-3.5 py-2.5 rounded-xl border text-xs focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-none"
+            />
+            <p th:if="${#fields.hasErrors('breed')}" th:errors="*{breed}" class="text-[11px] text-red-600 mt-1"></p>
+          </div>
+
+          <!-- Cinsiyet -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Cinsiyet *</label>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 cursor-pointer hover:border-teal-400 has-[:checked]:border-teal-600 has-[:checked]:bg-teal-50/60 transition-all">
+                <input type="radio" th:field="*{gender}" value="Dişi" class="text-teal-600 focus:ring-teal-500">
+                <span class="text-xs font-medium text-slate-700">♀ Dişi</span>
+              </label>
+              <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 cursor-pointer hover:border-teal-400 has-[:checked]:border-teal-600 has-[:checked]:bg-teal-50/60 transition-all">
+                <input type="radio" th:field="*{gender}" value="Erkek" class="text-teal-600 focus:ring-teal-500">
+                <span class="text-xs font-medium text-slate-700">♂ Erkek</span>
+              </label>
+            </div>
+            <p th:if="${#fields.hasErrors('gender')}" th:errors="*{gender}" class="text-[11px] text-red-600 mt-1"></p>
+          </div>
+
+          <!-- Doğum Tarihi -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Doğum Tarihi *</label>
+            <input
+              type="date"
+              th:field="*{birthDate}"
+              th:attr="max=${#temporals.format(#temporals.createToday(), 'yyyy-MM-dd')}"
+              th:classappend="${#fields.hasErrors('birthDate')} ? 'border-red-400' : 'border-slate-200'"
+              class="w-full px-3.5 py-2.5 rounded-xl border text-xs focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-none"
+            />
+            <p th:if="${#fields.hasErrors('birthDate')}" th:errors="*{birthDate}" class="text-[11px] text-red-600 mt-1"></p>
+          </div>
+
+          <!-- Renk & Eşkâl -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Renk / Belirgin Özellik</label>
+            <input
+              type="text"
+              th:field="*{color}"
+              placeholder="Örn: Beyaz, Sağ göz mavi sol göz kehribar"
+              th:classappend="${#fields.hasErrors('color')} ? 'border-red-400' : 'border-slate-200'"
+              class="w-full px-3.5 py-2.5 rounded-xl border text-xs focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-none"
+            />
+            <p th:if="${#fields.hasErrors('color')}" th:errors="*{color}" class="text-[11px] text-red-600 mt-1"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION 2: SAĞLIK & KİMLİK BİLGİLERİ -->
+      <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
+        <div class="flex items-center gap-3 pb-4 border-b border-slate-100">
+          <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg">
+            <i class="fa-solid fa-notes-medical"></i>
+          </div>
+          <div>
+            <h2 class="text-base font-bold text-slate-900">2. Sağlık Parametreleri & Mikroçip</h2>
+            <p class="text-xs text-slate-500">Acil durumlar ve veteriner müdahaleleri için kritik veriler</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Kilo (yalnızca yeni kayıtta; sonraki kilolar pasaporttan eklenir) -->
+          <div th:if="${petForm.new}">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Mevcut Kilo (kg) *</label>
+            <div class="relative">
+              <input
+                type="number"
+                step="0.1"
+                min="0.1"
+                th:field="*{weight}"
+                placeholder="4.2"
+                th:classappend="${#fields.hasErrors('weight')} ? 'border-red-400' : 'border-slate-200'"
+                class="w-full px-3.5 py-2.5 rounded-xl border text-xs focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-none"
+              />
+              <span class="absolute right-3.5 top-2.5 text-xs text-slate-400 font-semibold">kg</span>
+            </div>
+            <p th:if="${#fields.hasErrors('weight')}" th:errors="*{weight}" class="text-[11px] text-red-600 mt-1"></p>
+          </div>
+
+          <!-- Kan Grubu -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Kan Grubu</label>
+            <select
+              th:field="*{bloodType}"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-none bg-white"
+            >
+              <option value="A Grubu (Feline)">A Grubu (Kedi)</option>
+              <option value="B Grubu (Feline)">B Grubu (Kedi)</option>
+              <option value="AB Grubu (Feline)">AB Grubu (Kedi)</option>
+              <option value="DEA 1.1 + (Canine)">DEA 1.1 Pozitif (Köpek)</option>
+              <option value="DEA 1.1 - (Canine)">DEA 1.1 Negatif (Köpek)</option>
+              <option value="Bilinmiyor">Bilinmiyor</option>
+            </select>
+          </div>
+
+          <!-- Mikroçip Numarası (Otomatik üretim butonuyla) -->
+          <div class="sm:col-span-2">
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-xs font-semibold text-slate-700">Mikroçip Numarası *</label>
+              <button
+                type="button"
+                onclick="generateRandomChip()"
+                class="text-[11px] font-bold text-teal-700 hover:text-teal-800 flex items-center gap-1"
+              >
+                <i class="fa-solid fa-wand-magic-sparkles"></i> Rastgele Çip Üret
+              </button>
+            </div>
+            <div class="relative">
+              <i class="fa-solid fa-microchip absolute left-3.5 top-3 text-slate-400 text-sm"></i>
+              <input
+                type="text"
+                th:field="*{microchipNo}"
+                placeholder="Örn: MC987654321"
+                th:classappend="${#fields.hasErrors('microchipNo')} ? 'border-red-400' : 'border-slate-200'"
+                class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border text-xs font-mono focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-none"
+              />
+            </div>
+            <p th:if="${#fields.hasErrors('microchipNo')}" th:errors="*{microchipNo}" class="text-[11px] text-red-600 mt-1"></p>
+            <p class="text-[11px] text-slate-400 mt-1">Sokakta kaybolduğunda bu numarayla anında sahibi tespit edilebilir.</p>
+          </div>
+
+          <!-- Kısırlaştırma Durumu -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Kısırlaştırılmış mı?</label>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 cursor-pointer has-[:checked]:border-teal-600 has-[:checked]:bg-teal-50/60 transition-all">
+                <input type="radio" th:field="*{sterilized}" value="Evet" class="text-teal-600">
+                <span class="text-xs font-medium text-slate-700">Evet</span>
+              </label>
+              <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 cursor-pointer has-[:checked]:border-teal-600 has-[:checked]:bg-teal-50/60 transition-all">
+                <input type="radio" th:field="*{sterilized}" value="Hayır" class="text-teal-600">
+                <span class="text-xs font-medium text-slate-700">Hayır</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Alerji ve Kronik Rahatsızlık -->
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Alerjiler & Kronik Notlar</label>
+            <textarea
+              th:field="*{allergies}"
+              rows="2"
+              placeholder="Örn: Tavuk proteinine alerjisi var, anestezi duyarlılığı mevcut..."
+              th:classappend="${#fields.hasErrors('allergies')} ? 'border-red-400' : 'border-slate-200'"
+              class="w-full px-3.5 py-2 rounded-xl border text-xs focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-none"
+            ></textarea>
+            <p th:if="${#fields.hasErrors('allergies')}" th:errors="*{allergies}" class="text-[11px] text-red-600 mt-1"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION 3: SAHİP İLETİŞİM BİLGİLERİ -->
+      <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex items-center gap-3 pb-4 border-b border-slate-100">
+          <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-lg">
+            <i class="fa-solid fa-address-book"></i>
+          </div>
+          <div>
+            <h2 class="text-base font-bold text-slate-900">3. Sahip & İletişim Bilgileri</h2>
+            <p class="text-xs text-slate-500">Pasaport üzerinde görünecek resmi sahip bilgileri</p>
+          </div>
+        </div>
+
+        <!-- Hayvan sahibi: bilgiler oturumdaki hesaptan gelir (değiştirilemez) -->
+        <div th:if="${currentUser.owner}">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Sahip Ad Soyad *</label>
+              <input type="text" readonly aria-readonly="true" th:value="${currentUser.fullName}"
+                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs outline-none bg-slate-100 cursor-not-allowed text-slate-500"/>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Acil İletişim Telefonu *</label>
+              <input type="tel" readonly aria-readonly="true" th:value="${currentUser.phone}"
+                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs outline-none bg-slate-100 cursor-not-allowed text-slate-500"/>
+            </div>
+          </div>
+          <p id="ownerLockNote" class="text-[11px] text-slate-400 mt-3">
+            <i class="fa-solid fa-lock"></i> Sahip bilgileri oturumdaki hesabınızdan alınır ve burada değiştirilemez.
+          </p>
+        </div>
+
+        <!-- Veteriner / yönetici: kayıtlı hayvan sahibi hesaplarından seçer -->
+        <div th:unless="${currentUser.owner}">
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Hayvan Sahibi Hesabı *</label>
+          <select th:field="*{ownerId}"
+                  th:classappend="${#fields.hasErrors('ownerId')} ? 'border-red-400' : 'border-slate-200'"
+                  class="w-full px-3.5 py-2.5 rounded-xl border text-xs focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-none bg-white">
+            <option value="">— Sahip seçiniz —</option>
+            <option th:each="o : ${owners}" th:value="${o.id}" th:text="|${o.fullName} (${o.phone ?: o.username})|">Ahmet Yılmaz</option>
+          </select>
+          <p th:if="${#fields.hasErrors('ownerId')}" th:errors="*{ownerId}" class="text-[11px] text-red-600 mt-1"></p>
+          <p class="text-[11px] text-slate-400 mt-1">Acil iletişim telefonu, seçilen hesabın telefon numarasıdır.</p>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center justify-end gap-3 pt-2">
+        <a th:href="${petForm.new} ? @{/dashboard} : @{/pets/{id}(id=${petForm.id})}" class="px-6 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-colors">
+          İptal
+        </a>
+        <button
+          type="submit"
+          class="px-8 py-3.5 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-bold text-xs shadow-lg shadow-teal-600/25 transition-all flex items-center gap-2 transform active:scale-95"
+        >
+          <i class="fa-solid fa-check"></i>
+          <span th:text="${petForm.new} ? 'Evcil Hayvanı Kaydet & Pasaport Oluştur' : 'Değişiklikleri Kaydet'">Evcil Hayvanı Kaydet & Pasaport Oluştur</span>
+        </button>
+      </div>
+
+    </form>
+  </main>
+
+  <!-- ================= BAŞARI / PASAPORT MODAL PENCERESİ ================= -->
+  <div id="successModal" th:if="${createdPet != null}" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-emerald-100 transform transition-all animate-in fade-in zoom-in duration-200">
+
+      <!-- Top Icon & Celebration -->
+      <div class="text-center space-y-2">
+        <div class="w-16 h-16 rounded-3xl bg-emerald-100 text-emerald-600 text-3xl flex items-center justify-center mx-auto shadow-inner">
+          <i class="fa-solid fa-circle-check"></i>
+        </div>
+        <h3 class="text-xl font-extrabold text-slate-900">Dijital Pasaport Başarıyla Oluşturuldu!</h3>
+        <p class="text-xs text-slate-500">
+          Evcil dostunuz sisteme kaydedildi ve türe özel başlangıç aşı takvimi otomatik tanımlandı.
+        </p>
+      </div>
+
+      <!-- Passport Card Badge -->
+      <div class="mt-6 p-4 rounded-2xl bg-gradient-to-br from-teal-800 to-emerald-900 text-white space-y-3 shadow-lg">
+        <div class="flex items-center justify-between text-[11px] text-teal-200 border-b border-teal-700/60 pb-2">
+          <span>T.C. EVCİL HAYVAN SAĞLIK PASAPORTU</span>
+          <span class="font-bold text-emerald-300">RESMİ ONAYLI</span>
+        </div>
+
+        <div class="flex items-center justify-between gap-4">
+          <div class="space-y-1">
+            <span class="text-[10px] text-teal-300 uppercase tracking-widest block">Pasaport Numarası</span>
+            <div id="modalPassportNo" class="text-lg sm:text-xl font-mono font-black text-amber-300 tracking-wider" th:text="${createdPet.passportNo}">
+              VPP-2026-XXXX
+            </div>
+            <div id="modalPetTitle" class="text-xs text-slate-100 font-semibold" th:text="|${createdPet.name} (${createdPet.species} - ${createdPet.breed})|">
+              Boncuk (Kedi - Tekir)
+            </div>
+          </div>
+
+          <!-- QR Code Preview -->
+          <div class="bg-white p-1.5 rounded-xl shadow-md shrink-0">
+            <div id="modalQr" class="w-20 h-20 rounded flex items-center justify-center" th:data-qr="${createdPet.passportNo}"></div>
+          </div>
+        </div>
+
+        <div class="text-[11px] text-teal-200 pt-2 border-t border-teal-700/60 flex items-center justify-between">
+          <span id="modalChipNo" th:text="'Çip: ' + ${createdPet.microchipNo}">Çip: MC0000000</span>
+          <span id="modalScheduleCount" th:text="|Takvim: ${#lists.size(createdPet.vaccines)} Kayıt Eklendi|">Takvim: 0 Kayıt Eklendi</span>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="mt-6 space-y-2.5">
+        <a
+          th:href="@{/pets/{id}(id=${createdPet.id})}"
+          id="btnGoPassport"
+          class="w-full py-3.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-2"
+        >
+          <i class="fa-solid fa-id-card"></i>
+          <span>Dijital Pasaport Sayfasına Git</span>
+        </a>
+
+        <div class="grid grid-cols-2 gap-2">
+          <a
+            th:href="@{/dashboard}"
+            class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs text-center transition-colors"
+          >
+            Panele Dön
+          </a>
+          <button
+            type="button"
+            onclick="document.getElementById('successModal').remove()"
+            class="py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs text-center transition-colors"
+          >
+            + Başka Dost Ekle
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <footer th:replace="~{fragments/footer :: footer}"></footer>
+
+  <!-- QR kod kütüphanesi (başarı penceresi için) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script th:src="@{/js/app.js}" src="/js/app.js"></script>
+
+  <script>
+    // Rastgele mikroçip numarası üret (yalnızca form kolaylığı)
+    function generateRandomChip() {
+      const randomNum = Math.floor(100000000 + Math.random() * 900000000);
+      document.getElementById('microchipNo').value = `MC${randomNum}`;
+    }
+
+    // Başarı penceresindeki pasaport QR kodu
+    const modalQr = document.getElementById('modalQr');
+    if (modalQr) VP.renderQr(modalQr, modalQr.dataset.qr, 80);
+  </script>
+</body>
+</html>

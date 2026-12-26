@@ -45,3 +45,6 @@ bin/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# H2 dosya veritabanı
+data/
