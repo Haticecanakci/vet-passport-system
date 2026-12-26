@@ -7,6 +7,18 @@
 
   <main class="flex-1 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full space-y-8">
 
+    <!-- Çip okut / numara gir: hasta listesinde olmayan hayvanı (ör. acil) tam numarayla aç -->
+    <form th:action="@{/vet/find}" method="get" class="flex flex-col sm:flex-row gap-2 bg-blue-50/60 p-3 rounded-2xl border border-blue-100">
+      <div class="relative flex-1">
+        <i class="fa-solid fa-microchip absolute left-3.5 top-3 text-blue-400 text-sm"></i>
+        <input type="text" name="chip" required placeholder="Listede olmayan hayvan için çip (MC...) veya pasaport no (VPP...) giriniz"
+               class="w-full pl-10 pr-3 py-2 rounded-xl border border-blue-200 bg-white text-xs font-mono focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none">
+      </div>
+      <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center justify-center gap-1.5">
+        <i class="fa-solid fa-magnifying-glass"></i> Çip ile Aç
+      </button>
+    </form>
+
     <!-- Top Selector Bar (Hasta / Randevu Seçici) -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
       <div class="flex items-center gap-3">
@@ -66,6 +78,12 @@
           <div id="patientAptReason" class="text-[11px] text-blue-700 font-semibold pt-1"
                th:text="${activeAppointment != null} ? ${'Randevu: ' + #temporals.format(activeAppointment.time, 'HH:mm') + ' - ' + activeAppointment.reason + ' (' + activeAppointment.clinic.name + ')'} : 'Randevusuz Doğrudan Muayene'">
             Geliş: Rutin Kontrol
+          </div>
+          <!-- İleri tarihli randevu muayeneye alındıysa: kaydedilince erken tamamlanır -->
+          <div th:if="${activeAppointment != null and !activeAppointment.today}"
+               class="mt-1.5 px-2 py-1 rounded-lg bg-amber-50 border border-amber-200 text-[10px] font-semibold text-amber-800">
+            <i class="fa-regular fa-calendar mr-1"></i>
+            <span th:text="|Randevu tarihi ${#temporals.format(activeAppointment.date, 'dd.MM.yyyy')}. Muayene kaydedilince randevu erken tamamlanmış olarak işaretlenecek.|">Erken muayene</span>
           </div>
         </div>
 

@@ -165,6 +165,7 @@ public class PetController {
 
     private String prepareForm(Model model, AppUser me) {
         model.addAttribute("speciesList", PetService.SPECIES);
+        model.addAttribute("bloodTypes", PetService.BLOOD_TYPES);
         if (!me.isOwner()) {
             model.addAttribute("owners", userService.owners());
         }

@@ -1,6 +1,7 @@
 package com.example.vetpassport.repository;
 
 import com.example.vetpassport.entity.AppUser;
+import com.example.vetpassport.entity.Clinic;
 import com.example.vetpassport.entity.Pet;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -41,13 +42,25 @@ public interface PetRepository extends JpaRepository<Pet, Long> {
     List<Pet> search(@Param("ownerId") Long ownerId, @Param("name") String name,
                      @Param("chip") String chip, @Param("species") String species);
 
-    /** Veteriner hızlı hasta arama: çip, pasaport no veya ad içinde geçen. */
+    /**
+     * Veterinerin hastaları (klinik bazlı ortak görünüm): hekimin kliniğinde randevusu olan,
+     * hekimin kendisinin veya aynı klinikteki bir hekimin muayene ettiği hayvanlar.
+     */
     @Query("""
             SELECT p FROM Pet p
-            WHERE LOWER(p.microchipNo) LIKE LOWER(CONCAT('%', :q, '%'))
-               OR LOWER(p.passportNo) LIKE LOWER(CONCAT('%', :q, '%'))
-               OR LOWER(p.name) LIKE LOWER(CONCAT('%', :q, '%'))
+            WHERE EXISTS (SELECT 1 FROM Appointment a WHERE a.pet = p AND a.clinic = :clinic)
+               OR EXISTS (SELECT 1 FROM Exam e LEFT JOIN e.vet ev
+                          WHERE e.pet = p AND (ev = :vet OR ev.clinic = :clinic))
             ORDER BY p.name ASC
             """)
-    List<Pet> quickSearch(@Param("q") String q);
+    List<Pet> findPatientsOfVet(@Param("vet") AppUser vet, @Param("clinic") Clinic clinic);
+
+    @Query("""
+            SELECT COUNT(p) > 0 FROM Pet p
+            WHERE p.id = :petId
+              AND (EXISTS (SELECT 1 FROM Appointment a WHERE a.pet = p AND a.clinic = :clinic)
+                   OR EXISTS (SELECT 1 FROM Exam e LEFT JOIN e.vet ev
+                              WHERE e.pet = p AND (ev = :vet OR ev.clinic = :clinic)))
+            """)
+    boolean isPatientOfVet(@Param("petId") Long petId, @Param("vet") AppUser vet, @Param("clinic") Clinic clinic);
 }

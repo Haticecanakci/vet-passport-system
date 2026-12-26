@@ -36,6 +36,17 @@ public class AppUser {
     @Column(nullable = false)
     private boolean locked = false;
 
+    /**
+     * Kayıt formundan veteriner olarak başvuran kullanıcı, yönetici onaylayana kadar giriş yapamaz.
+     * (Mevcut kayıtlar için varsayılan: false)
+     */
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean pendingApproval = false;
+
+    /** Başvuruda "Kliniğim listede yok" seçildiyse yazılan klinik adı (yönetici kliniği açınca temizlenir). */
+    @Column(length = 120)
+    private String requestedClinicName;
+
     /** Veteriner hekimin çalıştığı klinik (diğer roller için boş). */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "clinic_id")
@@ -70,11 +81,17 @@ public class AppUser {
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
     public String getPhone() { return phone; }
+    /** "Hemen Ara" linkleri için: tel:+90XXXXXXXXXX */
+    public String getTelUri() { return PhoneNumbers.toTelUri(phone); }
     public void setPhone(String phone) { this.phone = phone; }
     public Role getRole() { return role; }
     public void setRole(Role role) { this.role = role; }
     public boolean isLocked() { return locked; }
     public void setLocked(boolean locked) { this.locked = locked; }
+    public boolean isPendingApproval() { return pendingApproval; }
+    public void setPendingApproval(boolean pendingApproval) { this.pendingApproval = pendingApproval; }
+    public String getRequestedClinicName() { return requestedClinicName; }
+    public void setRequestedClinicName(String requestedClinicName) { this.requestedClinicName = requestedClinicName; }
     public Clinic getClinic() { return clinic; }
     public void setClinic(Clinic clinic) { this.clinic = clinic; }
     public LocalDate getCreatedAt() { return createdAt; }

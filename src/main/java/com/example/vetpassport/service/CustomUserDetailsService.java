@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 /**
  * Spring Security için kullanıcı yükleyici. Kullanıcı adı veya e-posta ile giriş yapılabilir.
  * Kilitli hesaplar accountLocked olarak işaretlenir → giriş LockedException ile reddedilir.
+ * Onay bekleyen veteriner başvuruları disabled olarak işaretlenir → giriş DisabledException ile reddedilir.
  */
 @Service
 public class CustomUserDetailsService implements UserDetailsService {
@@ -32,6 +33,7 @@ public class CustomUserDetailsService implements UserDetailsService {
                 .password(user.getPassword())
                 .roles(user.getRole().name())
                 .accountLocked(user.isLocked())
+                .disabled(user.isPendingApproval())
                 .build();
     }
 }

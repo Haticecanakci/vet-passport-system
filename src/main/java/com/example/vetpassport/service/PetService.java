@@ -19,6 +19,28 @@ public class PetService {
     /** Kayıt formundaki tür seçenekleri. */
     public static final List<String> SPECIES = List.of("Kedi", "Köpek", "Tavşan", "Kuş", "Hamster / Kemirgen", "Diğer");
 
+    /** Kan grubu seçeneği: kayıtlı değer, ekranda görünen ad ve ait olduğu tür. */
+    public record BloodTypeOption(String value, String label, String species) {
+    }
+
+    public static final String BLOOD_TYPE_UNKNOWN = "Bilinmiyor";
+
+    /**
+     * Türe göre kan grupları. Rutin kan grubu tiplendirmesi yalnızca kedi (AB sistemi)
+     * ve köpekte (DEA 1.1) yapılır; diğer türler için yalnızca "Bilinmiyor" seçilebilir.
+     */
+    public static final List<BloodTypeOption> BLOOD_TYPES = List.of(
+            new BloodTypeOption("A Grubu (Feline)", "A Grubu", "Kedi"),
+            new BloodTypeOption("B Grubu (Feline)", "B Grubu", "Kedi"),
+            new BloodTypeOption("AB Grubu (Feline)", "AB Grubu", "Kedi"),
+            new BloodTypeOption("DEA 1.1 + (Canine)", "DEA 1.1 Pozitif", "Köpek"),
+            new BloodTypeOption("DEA 1.1 - (Canine)", "DEA 1.1 Negatif", "Köpek"));
+
+    public static boolean isBloodTypeAllowed(String species, String bloodType) {
+        return bloodType == null || BLOOD_TYPE_UNKNOWN.equals(bloodType)
+                || BLOOD_TYPES.stream().anyMatch(b -> b.value().equals(bloodType) && b.species().equals(species));
+    }
+
     /** Türe göre standart aşı takvimi (app.js VACCINE_SCHEDULES): aşı adı → kayıt tarihinden gün farkı. */
     private static final Map<String, List<Map.Entry<String, Integer>>> VACCINE_SCHEDULES = Map.of(
             "Kedi", List.of(
@@ -50,17 +72,24 @@ public class PetService {
 
     private final PetRepository petRepository;
     private final UserRepository userRepository;
+    private final ChipAccessRegistry chipAccess;
 
-    public PetService(PetRepository petRepository, UserRepository userRepository) {
+    public PetService(PetRepository petRepository, UserRepository userRepository, ChipAccessRegistry chipAccess) {
         this.petRepository = petRepository;
         this.userRepository = userRepository;
+        this.chipAccess = chipAccess;
     }
 
     /* ── Erişim kuralları ─────────────────────────────────── */
 
-    /** Hayvan sahibi yalnızca kendi hayvanlarını görebilir; veteriner ve yönetici tümünü görür. */
+    /**
+     * Yönetici tümünü, hayvan sahibi yalnızca kendi hayvanlarını görür.
+     * Veteriner kendi kliniğinin hastalarını ve bu oturumda çip / pasaport numarasıyla açtığı hayvanları görür.
+     */
     public boolean canView(Pet pet, AppUser user) {
-        return !user.isOwner() || pet.getOwner().getId().equals(user.getId());
+        if (user.isAdmin()) return true;
+        if (user.isOwner()) return pet.getOwner().getId().equals(user.getId());
+        return hasChipAccess(pet.getId()) || petRepository.isPatientOfVet(pet.getId(), user, user.getClinic());
     }
 
     public boolean canEdit(Pet pet, AppUser user) {
@@ -84,18 +113,69 @@ public class PetService {
     /* ── Listeleme ────────────────────────────────────────── */
 
     public List<Pet> listFor(AppUser user) {
-        return user.isOwner() ? petRepository.findByOwnerOrderByNameAsc(user) : petRepository.findAllByOrderByNameAsc();
+        if (user.isOwner()) return petRepository.findByOwnerOrderByNameAsc(user);
+        if (user.isVet()) return patientsOf(user);
+        return petRepository.findAllByOrderByNameAsc();
     }
 
-    /** Filtreli liste: ad, çip/pasaport no, tür. */
+    /** Filtreli liste: ad, çip/pasaport no, tür. Veterinerde yalnızca hastaları içinde arar. */
     public List<Pet> search(AppUser user, String name, String chip, String species) {
+        if (user.isVet()) {
+            String n = lower(name), c = lower(chip), s = UserService.blankToNull(species);
+            return patientsOf(user).stream()
+                    .filter(p -> n == null || p.getName().toLowerCase(Locale.ROOT).contains(n))
+                    .filter(p -> c == null || contains(p.getMicrochipNo(), c) || contains(p.getPassportNo(), c))
+                    .filter(p -> s == null || s.equals(p.getSpecies()))
+                    .toList();
+        }
         Long ownerId = user.isOwner() ? user.getId() : null;
         return petRepository.search(ownerId, UserService.blankToNull(name),
                 UserService.blankToNull(chip), UserService.blankToNull(species));
     }
 
-    public List<Pet> quickSearch(String q) {
-        return UserService.isBlank(q) ? List.of() : petRepository.quickSearch(q.trim());
+    /**
+     * Veteriner çip okutma / numara girme: mikroçip veya pasaport numarasıyla TAM eşleşme.
+     * Bulunan hayvana bu oturum boyunca erişim açılır (acil durumda başka klinikteki hayvan da muayene edilebilir).
+     */
+    public Optional<Pet> findByChipForVet(String q) {
+        Optional<Pet> pet = findForEmergency(q);
+        pet.ifPresent(p -> chipAccess.grant(p.getId()));
+        return pet;
+    }
+
+    /** Hekimin hastaları ∪ bu oturumda çip ile açtığı hayvanlar (ada göre sıralı). */
+    private List<Pet> patientsOf(AppUser vet) {
+        Map<Long, Pet> result = new LinkedHashMap<>();
+        petRepository.findPatientsOfVet(vet, vet.getClinic()).forEach(p -> result.put(p.getId(), p));
+        Set<Long> granted = grantedIds();
+        if (!granted.isEmpty()) {
+            petRepository.findAllById(granted).forEach(p -> result.putIfAbsent(p.getId(), p));
+        }
+        return result.values().stream()
+                .sorted(Comparator.comparing(Pet::getName, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+    }
+
+    /* Oturum dışı çağrılarda (ör. başlangıç verisi) oturum kapsamı yoktur; erişim yok sayılır. */
+    private boolean hasChipAccess(Long petId) {
+        try { return chipAccess.has(petId); } catch (IllegalStateException e) { return false; }
+    }
+
+    private Set<Long> grantedIds() {
+        try { return chipAccess.petIds(); } catch (IllegalStateException e) { return Set.of(); }
+    }
+
+    private void grantChipAccess(Long petId) {
+        try { chipAccess.grant(petId); } catch (IllegalStateException e) { /* oturum yok */ }
+    }
+
+    private static String lower(String v) {
+        String b = UserService.blankToNull(v);
+        return b == null ? null : b.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private static boolean contains(String value, String needle) {
+        return value != null && value.toLowerCase(Locale.ROOT).contains(needle);
     }
 
     /** Acil durum kartı: mikroçip veya pasaport numarasıyla tam eşleşme (girişsiz erişim). */
@@ -134,7 +214,10 @@ public class PetService {
         }
         pet.getWeights().add(new WeightRecord(pet, today, form.getWeight()));
 
-        return petRepository.save(pet);
+        Pet saved = petRepository.save(pet);
+        /* Veterinerin kaydettiği hayvan (ör. sahipsiz / acil) hemen hekimin listesinde görünür. */
+        if (currentUser.isVet()) grantChipAccess(saved.getId());
+        return saved;
     }
 
     @Transactional
@@ -171,6 +254,9 @@ public class PetService {
     /* ── Yardımcılar ──────────────────────────────────────── */
 
     private void applyForm(Pet pet, PetForm form, AppUser currentUser) {
+        if (!isBloodTypeAllowed(form.getSpecies(), form.getBloodType())) {
+            throw new BusinessException("bloodType", "Seçilen kan grubu bu türe ait değil. Lütfen türe uygun bir kan grubu seçiniz.");
+        }
         pet.setName(form.getName().trim());
         pet.setSpecies(form.getSpecies());
         pet.setBreed(form.getBreed().trim());

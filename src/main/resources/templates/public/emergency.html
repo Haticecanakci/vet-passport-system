@@ -117,7 +117,7 @@
           
           <a 
             id="btnCallOwner" 
-            th:href="'tel:' + ${#strings.replace(pet.owner.phone ?: '', ' ', '')}" href="tel:" 
+            th:href="${pet.owner.telUri}" href="tel:" 
             class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold text-base shadow-xl shadow-emerald-600/30 transition-all flex items-center justify-center gap-3 transform active:scale-95"
           >
             <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center text-lg animate-pulse">
@@ -140,15 +140,6 @@
             <span id="btnWhatsAppLabel">WhatsApp ile Konum ve Mesaj Gönder</span>
           </button>
 
-          <!-- Konum Bildir Simülasyon Butonu -->
-          <button 
-            type="button" 
-            onclick="simulateSendLocation()" 
-            class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-colors flex items-center justify-center gap-2"
-          >
-            <i class="fa-solid fa-location-crosshairs text-teal-600"></i>
-            <span>Bulunduğunuz Konumu SMS ile Gönder (Simülasyon)</span>
-          </button>
 
         </div>
 
@@ -187,7 +178,7 @@
             <div class="font-bold text-slate-800" th:text="${c.name}">Klinik</div>
             <div class="text-[10px] text-slate-500" th:text="${c.address}">Adres</div>
           </div>
-          <a th:href="'tel:' + ${c.phone}" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] shrink-0 flex items-center gap-1">
+          <a th:href="${c.telUri}" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] shrink-0 flex items-center gap-1">
             <i class="fa-solid fa-phone"></i> Ara
           </a>
         </div>
@@ -221,11 +212,6 @@
       ownerPhone: petEl.dataset.ownerPhone,
     } : null;
 
-    // Konum Bildir Simülasyonu
-    function simulateSendLocation() {
-      if (!foundPet) return;
-      VP.toast.show(`📍 Konumunuz (${foundPet.ownerName} kişisine) SMS ile iletildi!`, 'success');
-    }
 
     // Telefonu wa.me formatına çevir: boşluk/işaretleri at, baştaki 0'ı kaldırıp 90 ekle
     function toWhatsAppNumber(phone) {

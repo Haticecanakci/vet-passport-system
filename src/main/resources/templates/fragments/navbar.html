@@ -70,6 +70,13 @@
         </span>
       </div>
 
+      <!-- Şifre değiştir (tüm roller) -->
+      <a th:href="@{/account/password}" title="Şifre Değiştir"
+         class="w-9 h-9 rounded-xl flex items-center justify-center text-sm transition-colors"
+         th:classappend="${active == 'password'} ? 'bg-teal-50 text-teal-700 border border-teal-200' : 'bg-slate-100 hover:bg-slate-200 text-slate-600'">
+        <i class="fa-solid fa-key"></i>
+      </a>
+
       <!-- Çıkış (POST /logout) -->
       <form th:action="@{/logout}" method="post" class="m-0">
         <button type="submit" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-sm transition-colors" title="Çıkış Yap">

@@ -27,6 +27,15 @@
       </div>
     </div>
 
+    <a th:if="${pendingCount > 0}" th:href="@{/admin/users(status='PENDING')}"
+       class="flex items-center justify-between gap-3 p-4 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 hover:bg-amber-100 transition-colors">
+      <span class="text-sm font-semibold flex items-center gap-2">
+        <i class="fa-solid fa-hourglass-half"></i>
+        <span th:text="${pendingCount} + ' veteriner başvurusu onay bekliyor.'">1 veteriner başvurusu onay bekliyor.</span>
+      </span>
+      <span class="text-xs font-bold">İncele <i class="fa-solid fa-arrow-right ml-1"></i></span>
+    </a>
+
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
       <a th:href="@{/admin/users}" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-teal-300 transition-all">
         <div class="flex items-center justify-between mb-2">

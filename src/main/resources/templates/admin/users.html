@@ -39,6 +39,7 @@
           <option value="">Tümü</option>
           <option value="ACTIVE" th:selected="${status == 'ACTIVE'}">Aktif</option>
           <option value="LOCKED" th:selected="${status == 'LOCKED'}">Kilitli</option>
+          <option value="PENDING" th:selected="${status == 'PENDING'}" th:text="'Onay Bekleyen (' + ${pendingCount} + ')'">Onay Bekleyen</option>
         </select>
       </div>
       <div class="flex gap-2">
@@ -92,19 +93,40 @@
                       th:classappend="${u.admin} ? 'bg-indigo-100 text-indigo-700 border-indigo-200' : (${u.vet} ? 'bg-blue-100 text-blue-700 border-blue-200' : 'bg-teal-100 text-teal-700 border-teal-200')"
                       th:text="${u.role.label}">Hayvan Sahibi</span>
               </td>
-              <td class="py-3 px-4" th:text="${u.clinic != null} ? ${u.clinic.name} : '-'">-</td>
               <td class="py-3 px-4">
-                <span th:if="${u.locked}" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700 border border-red-200"><i class="fa-solid fa-lock mr-1"></i>Kilitli</span>
-                <span th:unless="${u.locked}" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200"><i class="fa-solid fa-check mr-1"></i>Aktif</span>
+                <span th:text="${u.clinic != null} ? ${u.clinic.name} : '-'">-</span>
+                <div th:if="${u.requestedClinicName != null}" class="text-[10px] text-amber-700 mt-0.5" title="Başvuruda yazılan, sistemde kayıtlı olmayan klinik">
+                  <i class="fa-solid fa-circle-plus mr-0.5"></i> Listede yok: <span th:text="${u.requestedClinicName}">Klinik</span>
+                </div>
+              </td>
+              <td class="py-3 px-4">
+                <span th:if="${u.pendingApproval}" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300"><i class="fa-solid fa-hourglass-half mr-1"></i>Onay Bekliyor</span>
+                <span th:if="${u.locked and !u.pendingApproval}" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700 border border-red-200"><i class="fa-solid fa-lock mr-1"></i>Kilitli</span>
+                <span th:if="${!u.locked and !u.pendingApproval}" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200"><i class="fa-solid fa-check mr-1"></i>Aktif</span>
               </td>
               <td class="py-3 px-4">
                 <div class="flex items-center justify-end gap-1.5">
                   <a th:href="@{/admin/users/{id}/edit(id=${u.id})}" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center" title="Düzenle">
                     <i class="fa-solid fa-pen text-xs"></i>
                   </a>
-                  <th:block th:unless="${self}">
+                  <th:block th:if="${u.pendingApproval}">
+                    <form th:action="@{/admin/users/{id}/approve(id=${u.id})}" method="post" class="m-0">
+                      <button type="submit" class="h-8 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center gap-1" title="Başvuruyu Onayla">
+                        <i class="fa-solid fa-check"></i> Onayla
+                      </button>
+                    </form>
+                    <form th:action="@{/admin/users/{id}/reject(id=${u.id})}" method="post" class="m-0"
+                          th:attr="data-confirm=${u.fullName} + ' başvurusu reddedilsin mi? Başvuru kalıcı olarak silinecek.'">
+                      <button type="submit" class="h-8 px-2.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-[11px] font-bold flex items-center gap-1" title="Başvuruyu Reddet">
+                        <i class="fa-solid fa-xmark"></i> Reddet
+                      </button>
+                    </form>
+                  </th:block>
+                  <th:block th:unless="${self or u.pendingApproval}"
+                            th:with="aptCount=${pendingAppointments[u.id] ?: 0},
+                                     aptNote=(${aptCount > 0} ? (' ' + ${aptCount} + ' bekleyen randevusu iptal edilecek ve hayvan sahiplerine e-posta gönderilecek.') : '')">
                     <form th:if="${!u.locked}" th:action="@{/admin/users/{id}/lock(id=${u.id})}" method="post" class="m-0"
-                          th:attr="data-confirm=${u.fullName} + ' hesabı kilitlensin mi? Kullanıcı giriş yapamayacak.'">
+                          th:attr="data-confirm=${u.fullName} + ' hesabı kilitlensin mi? Kullanıcı giriş yapamayacak.' + ${aptNote}">
                       <button type="submit" class="w-8 h-8 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 flex items-center justify-center" title="Hesabı Kilitle">
                         <i class="fa-solid fa-lock text-xs"></i>
                       </button>
@@ -115,7 +137,7 @@
                       </button>
                     </form>
                     <form th:action="@{/admin/users/{id}/delete(id=${u.id})}" method="post" class="m-0"
-                          th:attr="data-confirm=${u.fullName} + ' kullanıcısı ve bağlı kayıtları kalıcı olarak silinecek. Emin misiniz?'">
+                          th:attr="data-confirm=${u.fullName} + ' kullanıcısı ve bağlı kayıtları kalıcı olarak silinecek.' + ${aptNote} + ' Emin misiniz?'">
                       <button type="submit" class="w-8 h-8 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 border border-transparent hover:border-red-200 flex items-center justify-center transition-colors" title="Sil">
                         <i class="fa-regular fa-trash-can text-sm"></i>
                       </button>

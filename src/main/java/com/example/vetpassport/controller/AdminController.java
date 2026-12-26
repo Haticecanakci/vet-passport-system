@@ -13,6 +13,10 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
 /** Yönetici paneli: kullanıcı ve klinik yönetimi (CRUD + kilitleme). */
 @Controller
 @RequestMapping("/admin")
@@ -35,7 +39,15 @@ public class AdminController {
                         @RequestParam(required = false) Role role,
                         @RequestParam(required = false) String status,
                         Model model) {
-        model.addAttribute("users", userService.search(q, role, status));
+        List<AppUser> users = userService.search(q, role, status);
+        /* Kilitleme/silme onay penceresinde gösterilecek bekleyen randevu sayıları (yalnızca hekimler). */
+        Map<Long, Long> pendingAppointments = new HashMap<>();
+        for (AppUser u : users) {
+            if (u.isVet()) pendingAppointments.put(u.getId(), userService.pendingAppointmentCount(u));
+        }
+        model.addAttribute("users", users);
+        model.addAttribute("pendingAppointments", pendingAppointments);
+        model.addAttribute("pendingCount", userService.countPendingApproval());
         model.addAttribute("roles", Role.values());
         model.addAttribute("q", q);
         model.addAttribute("role", role);
@@ -81,11 +93,34 @@ public class AdminController {
         return setLocked(id, false, ra);
     }
 
+    @PostMapping("/users/{id}/approve")
+    public String approve(@PathVariable Long id, RedirectAttributes ra) {
+        try {
+            AppUser u = userService.approve(id);
+            Flash.success(ra, u.getFullName() + " başvurusu onaylandı; artık giriş yapabilir.");
+        } catch (BusinessException e) {
+            Flash.error(ra, e.getMessage());
+        }
+        return "redirect:/admin/users";
+    }
+
+    @PostMapping("/users/{id}/reject")
+    public String reject(@PathVariable Long id, RedirectAttributes ra) {
+        try {
+            AppUser u = userService.reject(id);
+            Flash.info(ra, u.getFullName() + " başvurusu reddedildi ve silindi.");
+        } catch (BusinessException e) {
+            Flash.error(ra, e.getMessage());
+        }
+        return "redirect:/admin/users";
+    }
+
     @PostMapping("/users/{id}/delete")
     public String deleteUser(@PathVariable Long id, RedirectAttributes ra) {
         try {
+            long cancelled = userService.pendingAppointmentCount(userService.get(id));
             AppUser deleted = userService.deleteByAdmin(id, currentUserService.get());
-            Flash.info(ra, deleted.getFullName() + " kullanıcısı silindi.");
+            Flash.info(ra, deleted.getFullName() + " kullanıcısı silindi." + cancelledNote(cancelled));
         } catch (BusinessException e) {
             Flash.error(ra, e.getMessage());
         }
@@ -94,13 +129,21 @@ public class AdminController {
 
     private String setLocked(Long id, boolean locked, RedirectAttributes ra) {
         try {
+            long cancelled = locked ? userService.pendingAppointmentCount(userService.get(id)) : 0;
             userService.setLocked(id, locked, currentUserService.get());
             AppUser u = userService.get(id);
-            Flash.success(ra, u.getFullName() + (locked ? " hesabı kilitlendi; artık giriş yapamaz." : " hesabının kilidi açıldı."));
+            Flash.success(ra, u.getFullName() + (locked ? " hesabı kilitlendi; artık giriş yapamaz." : " hesabının kilidi açıldı.")
+                    + cancelledNote(cancelled));
         } catch (BusinessException e) {
             Flash.error(ra, e.getMessage());
         }
         return "redirect:/admin/users";
+    }
+
+    private static String cancelledNote(long cancelled) {
+        return cancelled > 0
+                ? " " + cancelled + " bekleyen randevu iptal edildi ve sahiplerine e-posta gönderildi."
+                : "";
     }
 
     private String prepareUserForm(Model model) {

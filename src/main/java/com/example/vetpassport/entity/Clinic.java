@@ -64,6 +64,8 @@ public class Clinic {
     public String getDistrict() { return district; }
     public void setDistrict(String district) { this.district = district; }
     public String getPhone() { return phone; }
+    /** "Hemen Ara" linkleri için: tel:+90XXXXXXXXXX */
+    public String getTelUri() { return PhoneNumbers.toTelUri(phone); }
     public void setPhone(String phone) { this.phone = phone; }
     public boolean isOnDuty() { return onDuty; }
     public void setOnDuty(boolean onDuty) { this.onDuty = onDuty; }

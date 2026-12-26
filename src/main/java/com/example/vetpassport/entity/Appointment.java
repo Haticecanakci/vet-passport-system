@@ -48,6 +48,8 @@ public class Appointment {
     public boolean isConfirmed() { return status == AppointmentStatus.CONFIRMED; }
     public boolean isCompleted() { return status == AppointmentStatus.COMPLETED; }
     public boolean isCancelled() { return status == AppointmentStatus.CANCELLED; }
+    /** Randevu bugüne mi ait? (Muayeneye yalnızca bugünkü randevular alınır.) */
+    public boolean isToday() { return date != null && date.equals(java.time.LocalDate.now()); }
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }

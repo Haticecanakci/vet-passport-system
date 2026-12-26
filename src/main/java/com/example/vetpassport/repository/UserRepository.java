@@ -28,13 +28,18 @@ public interface UserRepository extends JpaRepository<AppUser, Long> {
 
     List<AppUser> findByRoleAndClinicOrderByFullNameAsc(Role role, Clinic clinic);
 
+    /** Randevu verilebilecek hekimler: kilitli hesaplar hariç. */
+    List<AppUser> findByRoleAndClinicAndLockedFalseAndPendingApprovalFalseOrderByFullNameAsc(Role role, Clinic clinic);
+
+    long countByPendingApprovalTrue();
+
     List<AppUser> findByClinic(Clinic clinic);
 
     long countByRole(Role role);
 
     long countByLockedTrue();
 
-    /** Kullanıcı listesi filtresi: ad / kullanıcı adı / e-posta, rol ve aktif-kilitli durumu. */
+    /** Kullanıcı listesi filtresi: ad / kullanıcı adı / e-posta, rol ve aktif / kilitli / onay bekleyen durumu. */
     @Query("""
             SELECT u FROM AppUser u
             WHERE (:q IS NULL OR LOWER(u.fullName) LIKE LOWER(CONCAT('%', :q, '%'))
@@ -42,7 +47,9 @@ public interface UserRepository extends JpaRepository<AppUser, Long> {
                               OR LOWER(u.email) LIKE LOWER(CONCAT('%', :q, '%')))
               AND (:role IS NULL OR u.role = :role)
               AND (:locked IS NULL OR u.locked = :locked)
-            ORDER BY u.role ASC, u.fullName ASC
+              AND (:pending IS NULL OR u.pendingApproval = :pending)
+            ORDER BY u.pendingApproval DESC, u.role ASC, u.fullName ASC
             """)
-    List<AppUser> search(@Param("q") String q, @Param("role") Role role, @Param("locked") Boolean locked);
+    List<AppUser> search(@Param("q") String q, @Param("role") Role role, @Param("locked") Boolean locked,
+                         @Param("pending") Boolean pending);
 }

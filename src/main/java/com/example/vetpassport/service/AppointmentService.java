@@ -75,7 +75,13 @@ public class AppointmentService {
     /** Filtreli liste (tarih, durum, hekim). Hayvan sahibi yalnızca kendi hayvanlarının randevularını görür. */
     public List<Appointment> search(AppUser user, LocalDate date, AppointmentStatus status, Long vetId) {
         Long ownerId = user.isOwner() ? user.getId() : null;
-        return appointmentRepository.search(ownerId, date, status, vetId);
+        Long clinicId = null;
+        if (user.isVet()) {
+            /* Veteriner yalnızca kendi kliniğinin randevularını görür (klinik bazlı ortak görünüm) */
+            if (user.getClinic() == null) return List.of();
+            clinicId = user.getClinic().getId();
+        }
+        return appointmentRepository.search(ownerId, date, status, vetId, clinicId);
     }
 
     public List<Appointment> upcomingForOwner(AppUser owner) {
@@ -116,6 +122,9 @@ public class AppointmentService {
                 .orElseThrow(() -> new BusinessException("vetId", "Seçilen veteriner hekim bulunamadı."));
         if (vet.getClinic() == null || !vet.getClinic().getId().equals(clinic.getId())) {
             throw new BusinessException("vetId", "Seçilen hekim bu klinikte görev yapmıyor.");
+        }
+        if (vet.isLocked()) {
+            throw new BusinessException("vetId", "Seçilen hekim şu anda randevu kabul etmiyor. Lütfen başka bir hekim seçiniz.");
         }
 
         LocalTime time = LocalTime.parse(form.getTime());

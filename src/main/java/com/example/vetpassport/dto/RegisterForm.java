@@ -30,6 +30,13 @@ public class RegisterForm {
     @Size(min = 6, max = 64, message = "Şifre en az 6 karakter olmalıdır.")
     private String password;
 
+    /** Yalnızca veteriner başvurusunda: seçilen klinik (0 = "Kliniğim listede yok"). */
+    private Long clinicId;
+
+    /** "Kliniğim listede yok" seçildiyse klinik adı. */
+    @Size(max = 120, message = "Klinik adı en fazla 120 karakter olabilir.")
+    private String clinicName;
+
     @AssertTrue(message = "Devam etmek için kullanım şartlarını onaylamalısınız.")
     private boolean termsAccepted;
 
@@ -45,6 +52,10 @@ public class RegisterForm {
     public void setPhone(String phone) { this.phone = phone; }
     public String getPassword() { return password; }
     public void setPassword(String password) { this.password = password; }
+    public Long getClinicId() { return clinicId; }
+    public void setClinicId(Long clinicId) { this.clinicId = clinicId; }
+    public String getClinicName() { return clinicName; }
+    public void setClinicName(String clinicName) { this.clinicName = clinicName; }
     public boolean isTermsAccepted() { return termsAccepted; }
     public void setTermsAccepted(boolean termsAccepted) { this.termsAccepted = termsAccepted; }
 }

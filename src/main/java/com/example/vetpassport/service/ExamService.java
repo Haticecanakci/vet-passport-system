@@ -57,7 +57,8 @@ public class ExamService {
      * - Muayene bugünün tarihiyle kaydedilir
      * - Tartılan kilo, kilo geçmişine eklenir
      * - Doldurulan ilaç satırları reçete olarak kaydedilir
-     * - Hayvanın ilgili / bugünkü onaylı randevusu "tamamlandı" yapılır
+     * - Hekimin muayeneye aldığı randevu (ileri tarihli olsa bile, erken muayene) ya da
+     *   randevu seçilmediyse hayvanın bugünkü onaylı randevusu "tamamlandı" yapılır
      */
     @Transactional
     public Exam completeExam(ExamForm form, AppUser vet) {
@@ -85,7 +86,8 @@ public class ExamService {
 
         pet.getWeights().add(new WeightRecord(pet, today, form.getWeight()));
 
-        /* Muayeneye alınan randevu (verildiyse) yoksa hayvanın bugünkü onaylı randevusu tamamlanır. */
+        /* Hekimin "Muayeneye Al" ile bilerek seçtiği randevu, tarihi ileri olsa bile tamamlanır
+           (erken muayene). Randevu seçilmediyse yalnızca hayvanın BUGÜNKÜ onaylı randevusu tamamlanır. */
         Optional<Appointment> related = Optional.empty();
         if (form.getAppointmentId() != null) {
             related = appointmentRepository.findById(form.getAppointmentId())

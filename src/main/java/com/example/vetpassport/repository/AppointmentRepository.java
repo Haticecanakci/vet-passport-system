@@ -21,6 +21,10 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
 
     List<Appointment> findByVet(AppUser vet);
 
+    List<Appointment> findByVetAndStatus(AppUser vet, AppointmentStatus status);
+
+    long countByVetAndStatus(AppUser vet, AppointmentStatus status);
+
     List<Appointment> findByVetAndStatusAndDateGreaterThanEqualOrderByDateAscTimeAsc(
             AppUser vet, AppointmentStatus status, LocalDate date);
 
@@ -39,7 +43,7 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
 
     /**
      * Randevu listesi filtresi: tarih, durum ve hekim.
-     * ownerId doluysa yalnızca o sahibin hayvanlarının randevuları döner.
+     * ownerId doluysa yalnızca o sahibin hayvanlarının randevuları, clinicId doluysa yalnızca o kliniğin randevuları döner.
      */
     @Query("""
             SELECT a FROM Appointment a LEFT JOIN a.vet v
@@ -47,8 +51,10 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
               AND (CAST(:date AS LocalDate) IS NULL OR a.date = :date)
               AND (:status IS NULL OR a.status = :status)
               AND (:vetId IS NULL OR v.id = :vetId)
+              AND (:clinicId IS NULL OR a.clinic.id = :clinicId)
             ORDER BY a.date ASC, a.time ASC
             """)
     List<Appointment> search(@Param("ownerId") Long ownerId, @Param("date") LocalDate date,
-                             @Param("status") AppointmentStatus status, @Param("vetId") Long vetId);
+                             @Param("status") AppointmentStatus status, @Param("vetId") Long vetId,
+                             @Param("clinicId") Long clinicId);
 }

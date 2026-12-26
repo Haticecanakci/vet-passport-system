@@ -70,12 +70,20 @@ public class DashboardController {
         model.addAttribute("queue", appointmentService.queueForVet(me));
         model.addAttribute("examCount", examService.countByVet(me));
         model.addAttribute("prescriptionCount", examService.countPrescriptionsByVet(me));
-        model.addAttribute("pendingVaccineCount", examService.countPendingVaccines());
-        model.addAttribute("recentExams", examService.recent());
+        /* İstatistikler ve son muayeneler yalnızca hekimin hastaları (klinik bazlı) üzerinden */
+        List<Pet> patients = petService.listFor(me);
+        model.addAttribute("pendingVaccineCount", patients.stream()
+                .flatMap(p -> p.getVaccines().stream()).filter(v -> v.getAdministeredDate() == null).count());
+        model.addAttribute("recentExams", patients.stream()
+                .flatMap(p -> p.getExams().stream())
+                .sorted(Comparator.comparing(Exam::getDate).thenComparing(Exam::getId).reversed())
+                .limit(3)
+                .toList());
         model.addAttribute("clinic", me.getClinic() != null ? clinicService.get(me.getClinic().getId()) : null);
         model.addAttribute("q", q);
         if (q != null) {
-            model.addAttribute("searchResults", petService.quickSearch(q));
+            /* Tam çip / pasaport eşleşmesi; bulunan hayvana bu oturumda erişim açılır */
+            model.addAttribute("searchResults", petService.findByChipForVet(q).stream().toList());
         }
         return "vet/dashboard";
     }
@@ -86,6 +94,7 @@ public class DashboardController {
         model.addAttribute("vetCount", userService.countByRole(Role.VET));
         model.addAttribute("adminCount", userService.countByRole(Role.ADMIN));
         model.addAttribute("lockedCount", userService.countLocked());
+        model.addAttribute("pendingCount", userService.countPendingApproval());
         model.addAttribute("petCount", petService.count());
         model.addAttribute("clinicCount", clinicService.count());
         model.addAttribute("appointmentCount", appointmentService.count());

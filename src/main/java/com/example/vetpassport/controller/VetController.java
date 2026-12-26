@@ -38,14 +38,25 @@ public class VetController {
         this.currentUserService = currentUserService;
     }
 
+    /** Çip okutma / numara girme: tam eşleşen hayvanın muayene sayfası açılır (oturum boyunca erişim). */
+    @GetMapping("/find")
+    public String findByChip(@RequestParam(required = false) String chip) {
+        return petService.findByChipForVet(chip)
+                .map(p -> "redirect:/vet/exam?petId=" + p.getId())
+                /* Bulunamazsa panelde "kayıt bulunamadı" kartı gösterilir */
+                .orElseGet(() -> "redirect:" + UriComponentsBuilder.fromPath("/dashboard")
+                        .queryParam("q", chip == null ? "" : chip.trim()).build().encode().toUriString());
+    }
+
     @GetMapping("/exam")
     public String examPage(@RequestParam(required = false) Long petId,
                            @RequestParam(required = false) Long appointmentId,
                            Model model, RedirectAttributes ra) {
         AppUser me = currentUserService.get();
         List<Pet> pets = petService.listFor(me);
-        if (pets.isEmpty()) {
-            Flash.info(ra, "Sistemde muayene edilecek kayıtlı hayvan bulunmuyor.");
+        if (pets.isEmpty() && petId == null && appointmentId == null) {
+            Flash.info(ra, "Henüz kliniğinize kayıtlı hasta yok. Hayvanın çip veya pasaport numarasını "
+                    + "\"Hızlı Hasta & Çip Arama\" kutusuna girerek muayene başlatabilirsiniz.");
             return "redirect:/dashboard";
         }
 
@@ -55,8 +66,12 @@ public class VetController {
             petId = apt.getPet().getId();
         }
         Pet pet = petId != null ? petService.getAccessible(petId, me) : pets.get(0);
+        /* "Muayeneye Al" ile bilerek seçilen onaylı randevu (ileri tarihli olsa bile) kullanılır.
+           Randevu seçilmediyse yalnızca hayvanın BUGÜNKÜ onaylı randevusu otomatik bağlanır. */
         if (apt == null || !apt.isConfirmed()) {
-            apt = appointmentService.confirmedForPet(pet).stream().findFirst().orElse(null);
+            apt = appointmentService.confirmedForPet(pet).stream()
+                    .filter(Appointment::isToday)
+                    .findFirst().orElse(null);
         }
 
         ExamForm form = new ExamForm();
@@ -132,10 +147,12 @@ public class VetController {
         Map<Long, String> applyable = new HashMap<>();
         vaccines.forEach(v -> applyable.put(v.getId(), ExamService.canApply(v) ? "yes" : "no"));
 
-        /* Hasta seçicide randevu notu için: hayvan → ilk onaylı randevu */
+        /* Hasta seçicide randevu notu için: hayvan → bugünkü ilk onaylı randevu */
         Map<Long, Appointment> petApt = new HashMap<>();
         for (Appointment a : appointmentService.allConfirmed()) {
-            petApt.putIfAbsent(a.getPet().getId(), a);
+            if (a.isToday()) {
+                petApt.putIfAbsent(a.getPet().getId(), a);
+            }
         }
 
         model.addAttribute("pet", pet);

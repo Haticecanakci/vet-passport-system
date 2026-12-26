@@ -34,6 +34,10 @@ public class UserForm {
     @Size(max = 64, message = "Şifre en fazla 64 karakter olabilir.")
     private String password;
 
+    /** Yalnızca bilgi amaçlı: onay bekleyen veteriner başvurusu ve yazdığı klinik adı. */
+    private boolean pendingApproval;
+    private String requestedClinicName;
+
     public static UserForm from(AppUser u) {
         UserForm f = new UserForm();
         f.id = u.getId();
@@ -43,10 +47,17 @@ public class UserForm {
         f.phone = u.getPhone();
         f.role = u.getRole();
         f.clinicId = u.getClinic() != null ? u.getClinic().getId() : null;
+        f.pendingApproval = u.isPendingApproval();
+        f.requestedClinicName = u.getRequestedClinicName();
         return f;
     }
 
     public boolean isNew() { return id == null; }
+
+    public boolean isPendingApproval() { return pendingApproval; }
+    public void setPendingApproval(boolean pendingApproval) { this.pendingApproval = pendingApproval; }
+    public String getRequestedClinicName() { return requestedClinicName; }
+    public void setRequestedClinicName(String requestedClinicName) { this.requestedClinicName = requestedClinicName; }
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }

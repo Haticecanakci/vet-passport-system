@@ -2,6 +2,9 @@ package com.example.vetpassport.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.authentication.AccountStatusUserDetailsChecker;
 import org.springframework.security.authentication.LockedException;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -28,12 +31,28 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
+    /**
+     * Hesap durumu (kilitli / onay bekliyor) ŞİFRE doğrulandıktan SONRA kontrol edilir:
+     * yanlış şifre girene "hesap kilitli / onay bekliyor" bilgisi verilmez, yalnızca "hatalı" denir.
+     */
+    @Bean
+    public DaoAuthenticationProvider authenticationProvider(UserDetailsService userDetailsService,
+                                                            PasswordEncoder passwordEncoder) {
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
+        provider.setUserDetailsService(userDetailsService);
+        provider.setPasswordEncoder(passwordEncoder);
+        provider.setPreAuthenticationChecks(user -> { });
+        provider.setPostAuthenticationChecks(new AccountStatusUserDetailsChecker());
+        return provider;
+    }
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, UserDetailsService userDetailsService)
             throws Exception {
         http
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(antMatcher("/"), antMatcher("/login"), antMatcher("/register"),
+                        antMatcher("/forgot-password"), antMatcher("/reset-password"),
                         antMatcher("/emergency"), antMatcher("/error"), antMatcher("/favicon.ico"),
                         antMatcher("/css/**"), antMatcher("/js/**"), antMatcher("/images/**")).permitAll()
                 .requestMatchers(antMatcher("/h2-console/**")).permitAll()
@@ -65,10 +84,12 @@ public class SecurityConfig {
         return http.build();
     }
 
-    /** Kilitli hesapla girişte ayrı mesaj gösterebilmek için ?locked parametresiyle döner. */
+    /** Kilitli hesapta ?locked, onay bekleyen başvuruda ?pending, diğer hatalarda ?error ile döner. */
     private AuthenticationFailureHandler loginFailureHandler() {
         return (request, response, exception) -> {
-            String target = exception instanceof LockedException ? "/login?locked" : "/login?error";
+            String target = exception instanceof LockedException ? "/login?locked"
+                    : exception instanceof DisabledException ? "/login?pending"
+                    : "/login?error";
             response.sendRedirect(request.getContextPath() + target);
         };
     }

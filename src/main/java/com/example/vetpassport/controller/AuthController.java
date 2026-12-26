@@ -1,6 +1,8 @@
 package com.example.vetpassport.controller;
 
 import com.example.vetpassport.dto.RegisterForm;
+import com.example.vetpassport.entity.Role;
+import com.example.vetpassport.service.ClinicService;
 import com.example.vetpassport.service.BusinessException;
 import com.example.vetpassport.service.CurrentUserService;
 import com.example.vetpassport.service.UserService;
@@ -19,10 +21,13 @@ public class AuthController {
 
     private final UserService userService;
     private final CurrentUserService currentUserService;
+    private final ClinicService clinicService;
 
-    public AuthController(UserService userService, CurrentUserService currentUserService) {
+    public AuthController(UserService userService, CurrentUserService currentUserService,
+                          ClinicService clinicService) {
         this.userService = userService;
         this.currentUserService = currentUserService;
+        this.clinicService = clinicService;
     }
 
     @GetMapping("/login")
@@ -34,6 +39,7 @@ public class AuthController {
             model.addAttribute("registerForm", new RegisterForm());
         }
         model.addAttribute("activeTab", "login");
+        model.addAttribute("clinics", clinicService.all());
         return "auth/login";
     }
 
@@ -43,7 +49,12 @@ public class AuthController {
         if (!br.hasErrors()) {
             try {
                 userService.register(form);
-                Flash.success(ra, "Hoş geldiniz " + form.getFullName() + "! Hesabınız oluşturuldu, şimdi giriş yapabilirsiniz.");
+                if (form.getRole() == Role.VET) {
+                    Flash.info(ra, "Başvurunuz alındı, " + form.getFullName()
+                            + ". Yönetici hesabınızı onayladıktan sonra giriş yapabilirsiniz.");
+                } else {
+                    Flash.success(ra, "Hoş geldiniz " + form.getFullName() + "! Hesabınız oluşturuldu, şimdi giriş yapabilirsiniz.");
+                }
                 ra.addFlashAttribute("registeredUsername", form.getUsername());
                 return "redirect:/login";
             } catch (BusinessException e) {
@@ -51,6 +62,7 @@ public class AuthController {
             }
         }
         model.addAttribute("activeTab", "register");
+        model.addAttribute("clinics", clinicService.all());
         return "auth/login";
     }
 }

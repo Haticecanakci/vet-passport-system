@@ -132,7 +132,10 @@ public class AppointmentController {
         model.addAttribute("minDate", LocalDate.now());
 
         model.addAttribute("appointments", appointmentService.search(me, fDate, fStatus, fVet));
-        model.addAttribute("allVets", userService.vets());
+        /* Hekim filtresi: veteriner yalnızca kendi kliniğinin hekimlerini görür */
+        model.addAttribute("allVets", me.isVet()
+                ? (me.getClinic() != null ? userService.vetsOfClinicAll(me.getClinic()) : List.of())
+                : userService.vets());
         model.addAttribute("statuses", AppointmentStatus.values());
         model.addAttribute("fDate", fDate);
         model.addAttribute("fStatus", fStatus);

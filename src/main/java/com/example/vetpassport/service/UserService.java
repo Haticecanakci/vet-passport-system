@@ -1,5 +1,6 @@
 package com.example.vetpassport.service;
 
+import com.example.vetpassport.dto.ChangePasswordForm;
 import com.example.vetpassport.dto.RegisterForm;
 import com.example.vetpassport.dto.UserForm;
 import com.example.vetpassport.entity.*;
@@ -19,16 +20,21 @@ public class UserService {
     private final PetRepository petRepository;
     private final AppointmentRepository appointmentRepository;
     private final ExamRepository examRepository;
+    private final PasswordResetTokenRepository tokenRepository;
+    private final AppointmentCancellationService cancellationService;
     private final PasswordEncoder passwordEncoder;
 
     public UserService(UserRepository userRepository, ClinicRepository clinicRepository,
                        PetRepository petRepository, AppointmentRepository appointmentRepository,
-                       ExamRepository examRepository, PasswordEncoder passwordEncoder) {
+                       ExamRepository examRepository, PasswordResetTokenRepository tokenRepository,
+                       AppointmentCancellationService cancellationService, PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.clinicRepository = clinicRepository;
         this.petRepository = petRepository;
         this.appointmentRepository = appointmentRepository;
         this.examRepository = examRepository;
+        this.tokenRepository = tokenRepository;
+        this.cancellationService = cancellationService;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -43,29 +49,46 @@ public class UserService {
         return userRepository.findById(id).orElseThrow(() -> new NotFoundException("Kullanıcı bulunamadı."));
     }
 
-    /** Filtre: q = ad/kullanıcı adı/e-posta, role, status = ACTIVE | LOCKED. */
+    /** Filtre: q = ad/kullanıcı adı/e-posta, role, status = ACTIVE | LOCKED | PENDING. */
     public List<AppUser> search(String q, Role role, String status) {
         Boolean locked = null;
-        if ("ACTIVE".equals(status)) locked = false;
+        Boolean pending = null;
+        if ("ACTIVE".equals(status)) { locked = false; pending = false; }
         if ("LOCKED".equals(status)) locked = true;
-        return userRepository.search(blankToNull(q), role, locked);
+        if ("PENDING".equals(status)) pending = true;
+        return userRepository.search(blankToNull(q), role, locked, pending);
     }
 
     public List<AppUser> owners() {
         return userRepository.findByRoleOrderByFullNameAsc(Role.OWNER);
     }
 
+    /** Onaylanmış hekimler (onay bekleyen başvurular hariç). */
     public List<AppUser> vets() {
-        return userRepository.findByRoleOrderByFullNameAsc(Role.VET);
+        return userRepository.findByRoleOrderByFullNameAsc(Role.VET).stream()
+                .filter(v -> !v.isPendingApproval())
+                .toList();
     }
 
-    public List<AppUser> vetsOfClinic(Clinic clinic) {
+    /** Kliniğin tüm hekimleri (kilitli olanlar dahil) – randevu listesi filtresi için. */
+    public List<AppUser> vetsOfClinicAll(Clinic clinic) {
         return userRepository.findByRoleAndClinicOrderByFullNameAsc(Role.VET, clinic);
+    }
+
+    /** Randevu formundaki hekim listesi: kilitli ve onay bekleyen hesaplar randevu alamaz, listelenmez. */
+    public List<AppUser> vetsOfClinic(Clinic clinic) {
+        return userRepository.findByRoleAndClinicAndLockedFalseAndPendingApprovalFalseOrderByFullNameAsc(Role.VET, clinic);
     }
 
     public long count() { return userRepository.count(); }
     public long countByRole(Role role) { return userRepository.countByRole(role); }
     public long countLocked() { return userRepository.countByLockedTrue(); }
+    public long countPendingApproval() { return userRepository.countByPendingApprovalTrue(); }
+
+    /** Hekimin iptal edilecek bekleyen (onaylı) randevu sayısı; kilitleme/silme onayında gösterilir. */
+    public long pendingAppointmentCount(AppUser user) {
+        return user.isVet() ? cancellationService.countPendingForVet(user) : 0;
+    }
 
     /* ── Kayıt (giriş sayfası) ────────────────────────────── */
 
@@ -77,7 +100,51 @@ public class UserService {
         checkUnique(form.getUsername(), form.getEmail(), null);
         AppUser user = new AppUser(form.getUsername().trim(), passwordEncoder.encode(form.getPassword()),
                 form.getFullName().trim(), form.getEmail().trim(), form.getPhone().trim(), form.getRole());
+
+        /* Veteriner başvurusu: klinik zorunlu, hesap yönetici onayına kadar "onay bekliyor" kalır. */
+        if (form.getRole() == Role.VET) {
+            if (form.getClinicId() == null) {
+                throw new BusinessException("clinicId", "Lütfen çalıştığınız kliniği seçiniz.");
+            }
+            if (form.getClinicId() == 0L) {
+                if (isBlank(form.getClinicName())) {
+                    throw new BusinessException("clinicName", "Lütfen kliniğinizin adını yazınız.");
+                }
+                user.setRequestedClinicName(form.getClinicName().trim());
+            } else {
+                user.setClinic(clinicRepository.findById(form.getClinicId())
+                        .orElseThrow(() -> new BusinessException("clinicId", "Seçilen klinik bulunamadı.")));
+            }
+            user.setPendingApproval(true);
+        }
         return userRepository.save(user);
+    }
+
+    /** Veteriner başvurusunu onaylar: kliniği atanmış olmalıdır. */
+    @Transactional
+    public AppUser approve(Long id) {
+        AppUser user = get(id);
+        if (!user.isPendingApproval()) {
+            throw new BusinessException("Bu kullanıcının onay bekleyen bir başvurusu yok.");
+        }
+        if (user.isVet() && user.getClinic() == null) {
+            throw new BusinessException(user.getFullName() + " için önce bir klinik atanmalıdır. "
+                    + "Kullanıcıyı düzenleyip kliniğini seçiniz (klinik listede yoksa önce Klinikler sayfasından ekleyiniz).");
+        }
+        user.setPendingApproval(false);
+        user.setRequestedClinicName(null);
+        return user;
+    }
+
+    /** Veteriner başvurusunu reddeder: başvuru (hesap) silinir. */
+    @Transactional
+    public AppUser reject(Long id) {
+        AppUser user = get(id);
+        if (!user.isPendingApproval()) {
+            throw new BusinessException("Yalnızca onay bekleyen başvurular reddedilebilir.");
+        }
+        deleteWithRelations(user);
+        return user;
     }
 
     /* ── Yönetici işlemleri ───────────────────────────────── */
@@ -85,6 +152,9 @@ public class UserService {
     @Transactional
     public AppUser save(UserForm form, AppUser currentAdmin) {
         checkUnique(form.getUsername(), form.getEmail(), form.getId());
+        if (form.getRole() == Role.VET && form.getClinicId() == null) {
+            throw new BusinessException("clinicId", "Veteriner hekim için klinik seçimi zorunludur.");
+        }
 
         AppUser user;
         if (form.isNew()) {
@@ -126,6 +196,10 @@ public class UserService {
             throw new BusinessException("Kendi hesabınızı kilitleyemezsiniz.");
         }
         user.setLocked(locked);
+        /* Kilitlenen hekimin bekleyen randevuları iptal edilir, sahiplerine e-posta gider. */
+        if (locked && user.isVet()) {
+            cancellationService.cancelPendingForVet(user, user.getFullName() + " şu anda randevu kabul etmemektedir");
+        }
     }
 
     /** Yönetici başka bir kullanıcıyı siler (kendi hesabını silemez). */
@@ -151,27 +225,43 @@ public class UserService {
     /**
      * Hesap silme kuralları (app.js deleteOwner / deleteVet):
      * - Hayvan sahibi: tüm hayvanları ve hayvanlara bağlı aşı/muayene/kilo/randevu kayıtları silinir.
-     * - Veteriner: bekleyen (tamamlanmamış) randevuları silinir; tamamlanmış randevu ve muayeneler
-     *   geçmiş kaydı olarak kalır (hekim adı korunur, hesap bağlantısı kaldırılır).
+     * - Veteriner: bekleyen (onaylı) randevuları iptal edilir ve sahiplerine e-posta gider; tüm randevu
+     *   ve muayeneler geçmiş kaydı olarak kalır (hekim adı korunur, hesap bağlantısı kaldırılır).
      */
     private void deleteWithRelations(AppUser user) {
         if (user.isOwner()) {
             petRepository.deleteAll(petRepository.findByOwnerOrderByNameAsc(user));
         }
         if (user.isVet()) {
+            cancellationService.cancelPendingForVet(user, user.getFullName() + " artık sistemde hizmet vermemektedir");
             for (Appointment a : appointmentRepository.findByVet(user)) {
-                if (a.isCompleted()) {
-                    a.setVet(null);
-                } else {
-                    a.getPet().getAppointments().remove(a);
-                    appointmentRepository.delete(a);
-                }
+                a.setVet(null);
             }
             for (Exam e : examRepository.findByVet(user)) {
                 e.setVet(null);
             }
         }
+        tokenRepository.deleteByUser(user);
         userRepository.delete(user);
+    }
+
+    /**
+     * Oturumdaki kullanıcının kendi şifresini değiştirmesi (tüm roller):
+     * mevcut şifre doğrulanır, yeni şifre iki kez aynı girilmeli ve eskisinden farklı olmalıdır.
+     */
+    @Transactional
+    public void changePassword(Long userId, ChangePasswordForm form) {
+        AppUser user = get(userId);
+        if (!passwordEncoder.matches(form.getCurrentPassword(), user.getPassword())) {
+            throw new BusinessException("currentPassword", "Mevcut şifreniz hatalı.");
+        }
+        if (!form.getNewPassword().equals(form.getConfirmPassword())) {
+            throw new BusinessException("confirmPassword", "Yeni şifreler birbiriyle eşleşmiyor.");
+        }
+        if (passwordEncoder.matches(form.getNewPassword(), user.getPassword())) {
+            throw new BusinessException("newPassword", "Yeni şifre mevcut şifrenizden farklı olmalıdır.");
+        }
+        user.setPassword(passwordEncoder.encode(form.getNewPassword()));
     }
 
     /* ── Yardımcılar ──────────────────────────────────────── */
